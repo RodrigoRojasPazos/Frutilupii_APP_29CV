@@ -1,5 +1,3 @@
-import 'dart:ffi';
-
 import 'package:flutter/material.dart';
 // es una clase que reprecenta toda la configuracion visual de la app
 //gettheme es un metodo que devuelve un objeto de tipo ThemeData, que es la clase que contiene toda la configuracion visual de la app, como colores, tipografia, etc.

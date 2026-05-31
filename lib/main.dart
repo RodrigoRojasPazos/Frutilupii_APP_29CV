@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'config/router/app_rauter.dart';
+import 'presentacion/router/app_rauter.dart';
 import 'theme/app_theme.dart';
 
 void main() {
