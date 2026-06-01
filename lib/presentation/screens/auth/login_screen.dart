@@ -1,15 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-
-// ── Paleta de colores ──────────────────────────────────────
-const _bg          = Color(0xFF060A2D);
-const _primary     = Color(0xFFD5782F);
-const _inputBg     = Color(0xFF424669);
-const _fieldBorder = Color(0xFF9296B7);
-const _textMuted   = Color(0xFF9296B7);
-const _textDim     = Color(0xFF676F9D);
-const _textLight   = Color(0xFFC8CADC);
-// ───────────────────────────────────────────────────────────
+import 'package:frutilupii/presentation/resources/colors/color.dart';
+import 'package:frutilupii/presentation/widgets/app_label.dart';
+import 'package:frutilupii/presentation/widgets/app_field.dart';
+import 'package:frutilupii/presentation/widgets/button_widget.dart';
 
 class LoginScreen extends StatefulWidget {
   static const name = 'login-screen';
@@ -23,10 +17,20 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _rememberMe = false;
 
+  final _correoController    = TextEditingController();
+  final _passwordController  = TextEditingController();
+
+  @override
+  void dispose() {
+    _correoController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: appBg,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
@@ -35,11 +39,11 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
 
               // Logo
-              Image.asset('assets/images/Logo.png', width: 100, height: 100),
+              Image.asset('lib/presentation/resources/images/Logo.png', width: 100, height: 100),
               const SizedBox(height: 6),
               const Text('NOMBRE',
                   style: TextStyle(
-                      color: _primary, fontSize: 12,
+                      color: appPrimary, fontSize: 12,
                       letterSpacing: 2, fontWeight: FontWeight.w500)),
               const SizedBox(height: 12),
 
@@ -50,12 +54,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
               const Text('Inicia sesión para continuar',
-                  style: TextStyle(color: _textMuted, fontSize: 14)),
+                  style: TextStyle(color: appTextMuted, fontSize: 14)),
               const SizedBox(height: 24),
 
               // Correo
-              _buildLabel('Correo electrónico'),
-              _buildField(
+              const AppLabel(text: 'Correo electrónico'),
+              AppField(
+                controller: _correoController,
                 hint: 'ejemplo@correo.com',
                 icon: Icons.mail_outline,
                 keyboardType: TextInputType.emailAddress,
@@ -63,8 +68,9 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 12),
 
               // Contraseña
-              _buildLabel('Contraseña'),
-              _buildField(
+              const AppLabel(text: 'Contraseña'),
+              AppField(
+                controller: _passwordController,
                 hint: '••••••••••',
                 icon: Icons.lock_outline,
                 obscure: _obscurePassword,
@@ -90,52 +96,40 @@ class _LoginScreenState extends State<LoginScreen> {
                       Checkbox(
                         value: _rememberMe,
                         onChanged: (v) => setState(() => _rememberMe = v!),
-                        activeColor: _primary,
+                        activeColor: appPrimary,
                         side: const BorderSide(color: Colors.white),
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       const Text('Recuérdame',
-                          style: TextStyle(color: _textMuted, fontSize: 13)),
+                          style: TextStyle(color: appTextMuted, fontSize: 13)),
                     ],
                   ),
                   GestureDetector(
                     onTap: () {},
                     child: const Text('¿Olvidaste tu contraseña?',
-                        style: TextStyle(color: _primary, fontSize: 13)),
+                        style: TextStyle(color: appPrimary, fontSize: 13)),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
 
               // Botón iniciar sesión
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton.icon(
-                  onPressed: () {},
-                  icon: const Icon(Icons.login, size: 20),
-                  label: const Text('Iniciar sesión',
-                      style: TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w500)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                  ),
-                ),
+              AppButton(
+                label: 'Iniciar sesión',
+                icon: Icons.login,
+                onPressed: () {},
               ),
               const SizedBox(height: 16),
 
               // Divisor
               const Row(children: [
-                Expanded(child: Divider(color: _textMuted, thickness: 1)),
+                Expanded(child: Divider(color: appTextMuted, thickness: 1)),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12),
                   child: Text('o continúa con',
-                      style: TextStyle(color: _textDim, fontSize: 12)),
+                      style: TextStyle(color: appTextDim, fontSize: 12)),
                 ),
-                Expanded(child: Divider(color: _textMuted, thickness: 1)),
+                Expanded(child: Divider(color: appTextMuted, thickness: 1)),
               ]),
               const SizedBox(height: 12),
 
@@ -146,8 +140,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: OutlinedButton(
                   onPressed: () {},
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: _fieldBorder),
-                    backgroundColor: _inputBg,
+                    side: const BorderSide(color: appFieldBorder),
+                    backgroundColor: appInputBg,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12)),
                   ),
@@ -160,7 +154,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(width: 10),
                       const Text('Google',
                           style: TextStyle(
-                              color: _textLight,
+                              color: appTextLight,
                               fontSize: 15,
                               fontWeight: FontWeight.w500)),
                     ],
@@ -175,17 +169,17 @@ class _LoginScreenState extends State<LoginScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFF161B27),
                   shape: BoxShape.circle,
-                  border: Border.all(color: _fieldBorder),
+                  border: Border.all(color: appFieldBorder),
                 ),
                 child: IconButton(
                   icon: const Icon(Icons.fingerprint,
-                      color: _primary, size: 28),
+                      color: appPrimary, size: 28),
                   onPressed: () {},
                 ),
               ),
               const SizedBox(height: 6),
               const Text('Iniciar sesión con huella',
-                  style: TextStyle(color: _textDim, fontSize: 12)),
+                  style: TextStyle(color: appTextDim, fontSize: 12)),
               const SizedBox(height: 16),
 
               // ¿No tienes cuenta?
@@ -193,11 +187,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Text('¿No tienes una cuenta? ',
-                      style: TextStyle(color: _textDim, fontSize: 13)),
+                      style: TextStyle(color: appTextDim, fontSize: 13)),
                   GestureDetector(
                     onTap: () => context.pushNamed('register-screen'),
                     child: const Text('Regístrate aquí →',
-                        style: TextStyle(color: _primary, fontSize: 13)),
+                        style: TextStyle(color: appPrimary, fontSize: 13)),
                   ),
                 ],
               ),
@@ -207,40 +201,4 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
-
-  Widget _buildLabel(String text) => Align(
-        alignment: Alignment.centerLeft,
-        child: Text(text,
-            style: const TextStyle(color: _textMuted, fontSize: 12)),
-      );
-
-  Widget _buildField({
-    required String hint,
-    required IconData icon,
-    bool obscure = false,
-    TextInputType? keyboardType,
-    Widget? suffixIcon,
-  }) =>
-      Container(
-        height: 48,
-        margin: const EdgeInsets.only(top: 6),
-        decoration: BoxDecoration(
-          color: _inputBg,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: _fieldBorder),
-        ),
-        child: TextField(
-          obscureText: obscure,
-          keyboardType: keyboardType,
-          style: const TextStyle(color: Colors.white, fontSize: 14),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: const TextStyle(color: _textLight),
-            prefixIcon: Icon(icon, color: Colors.white, size: 18),
-            suffixIcon: suffixIcon,
-            border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-        ),
-      );
 }

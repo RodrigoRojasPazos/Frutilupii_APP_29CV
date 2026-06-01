@@ -1,0 +1,48 @@
+import 'package:flutter/material.dart';
+import 'package:frutilupii/presentation/resources/colors/color.dart';
+
+class AppField extends StatelessWidget {
+  final TextEditingController controller;
+  final String hint;
+  final IconData icon;
+  final bool obscure;
+  final TextInputType? keyboardType;
+  final Widget? suffixIcon;
+
+  const AppField({
+    super.key,
+    required this.controller,
+    required this.hint,
+    required this.icon,
+    this.obscure = false,
+    this.keyboardType,
+    this.suffixIcon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 48,
+      margin: const EdgeInsets.only(top: 2),
+      decoration: BoxDecoration(
+        color: appInputBg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: appFieldBorder),
+      ),
+      child: TextField(
+        controller: controller,
+        obscureText: obscure,
+        keyboardType: keyboardType,
+        style: const TextStyle(color: Colors.white, fontSize: 14),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: const TextStyle(color: appTextLight),
+          prefixIcon: Icon(icon, color: Colors.white, size: 18),
+          suffixIcon: suffixIcon,
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        ),
+      ),
+    );
+  }
+}

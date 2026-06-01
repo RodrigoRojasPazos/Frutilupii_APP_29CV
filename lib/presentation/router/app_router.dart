@@ -3,7 +3,7 @@
 import 'package:go_router/go_router.dart';
 import '../screens/movies/home_screen.dart';
 import '../screens/auth/login_screen.dart';
-import '../screens/register_screen.dart';
+import '../screens/auth/register_screen.dart';
 
 //Usar go router para manejar las rutas de la aplicación, es una librería que nos permite manejar las rutas de manera sencilla y eficiente, además de que nos permite manejar las rutas de manera declarativa, es decir, podemos definir las rutas de manera clara y concisa, lo que facilita el mantenimiento y la escalabilidad de la aplicación.
 //creamos la configuracion global para definir la navegacion entre pantallas

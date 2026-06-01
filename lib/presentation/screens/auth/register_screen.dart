@@ -3,23 +3,13 @@
 //
 // Este archivo contiene DOS versiones de la pantalla de registro:
 //
-//   ── VERSIÓN 1: Solo UI (sin base de datos) ── ACTIVA AHORA
-//   ── VERSIÓN 2: Con SQLite                  ── COMENTADA
-//
-// Para activar la V2 (SQLite):
-//   1. Descomenta las líneas de imports de SQLite (líneas 18-19)
-//   2. Descomenta el bloque "// ── VERSIÓN 2" (busca ese texto)
-//   3. Comenta el bloque "// ── VERSIÓN 1" (busca ese texto)
-//   4. Agrega en pubspec.yaml:
-//        sqflite: ^2.3.3
-//        path: ^1.9.0
-//   5. Corre: flutter pub get
+//   ── VERSIÓN 1: Solo UI (sin base de datos) ── COMENTADA
+//   ── VERSIÓN 2: Con SQLite                  ── ACTIVA AHORA
 //
 // Para volver a la V1:
-//   1. Comenta los imports de SQLite (líneas 18-19)
-//   2. Comenta el bloque "// ── VERSIÓN 2"
-//   3. Descomenta el bloque "// ── VERSIÓN 1"
-//   No necesitas cambiar el pubspec.yaml
+//   1. Comenta los imports de SQLite (líneas marcadas abajo)
+//   2. Comenta el bloque VERSIÓN 2
+//   3. Descomenta el bloque VERSIÓN 1
 //
 // Atajo en VS Code para comentar/descomentar bloque seleccionado:
 //   Ctrl + K  luego  Ctrl + C  → comentar
@@ -28,25 +18,18 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:frutilupii/presentation/resources/colors/color.dart';
+import 'package:frutilupii/presentation/widgets/app_label.dart';
+import 'package:frutilupii/presentation/widgets/app_field.dart';
+import 'package:frutilupii/presentation/widgets/button_widget.dart';
 // -- Imports SQLite: descomenta para V2, comenta para V1 ------
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
 // -------------------------------------------------------------
 
-// ── Paleta de colores (misma que login) ───────────────────
-const _bg          = Color(0xFF060A2D);
-const _primary     = Color(0xFFD5782F);
-const _inputBg     = Color(0xFF424669);
-const _fieldBorder = Color(0xFF9296B7);
-const _textMuted   = Color(0xFF9296B7);
-const _textDim     = Color(0xFF676F9D);
-const _textLight   = Color(0xFFC8CADC);
-// ──────────────────────────────────────────────────────────
-
 
 // ╔═══════════════════════════════════════════════════════════╗
-// ║  VERSIÓN 2 — Con SQLite                                   ║
-// ║  Descomenta este bloque y comenta el bloque V1            ║
+// ║  VERSIÓN 2 — Con SQLite  ◄ ACTIVA                         ║
 // ╚═══════════════════════════════════════════════════════════╝
 
 class DatabaseHelper {
@@ -174,7 +157,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: appBg,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
@@ -188,10 +171,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   onPressed: () => context.pop(),
                 ),
               ),
-              Image.asset('assets/images/Logo.png', width: 100, height: 100),
+              Image.asset('lib/presentation/resources/images/Logo.png', width: 100, height: 100),
               const SizedBox(height: 6),
               const Text('MP072',
-                  style: TextStyle(color: _primary, fontSize: 12,
+                  style: TextStyle(color: appPrimary, fontSize: 12,
                       letterSpacing: 2, fontWeight: FontWeight.w500)),
               const SizedBox(height: 12),
               const Text('Crear cuenta',
@@ -199,20 +182,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
               const Text('Completa tus datos para registrarte',
-                  style: TextStyle(color: _textMuted, fontSize: 14)),
+                  style: TextStyle(color: appTextMuted, fontSize: 14)),
               const SizedBox(height: 24),
-              _buildLabel('Nombre'),
-              _buildField(controller: _nombreController, hint: 'Tu nombre', icon: Icons.person_outline),
+              const AppLabel(text: 'Nombre'),
+              AppField(controller: _nombreController, hint: 'Tu nombre', icon: Icons.person_outline),
               const SizedBox(height: 12),
-              _buildLabel('Apellido'),
-              _buildField(controller: _apellidoController, hint: 'Tu apellido', icon: Icons.person_outline),
+              const AppLabel(text: 'Apellido'),
+              AppField(controller: _apellidoController, hint: 'Tu apellido', icon: Icons.person_outline),
               const SizedBox(height: 12),
-              _buildLabel('Correo electrónico'),
-              _buildField(controller: _correoController, hint: 'ejemplo@correo.com',
+              const AppLabel(text: 'Correo electrónico'),
+              AppField(controller: _correoController, hint: 'ejemplo@correo.com',
                   icon: Icons.mail_outline, keyboardType: TextInputType.emailAddress),
               const SizedBox(height: 12),
-              _buildLabel('Contraseña'),
-              _buildField(
+              const AppLabel(text: 'Contraseña'),
+              AppField(
                 controller: _passwordController,
                 hint: '••••••••••',
                 icon: Icons.lock_outline,
@@ -225,8 +208,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              _buildLabel('Confirmar contraseña'),
-              _buildField(
+              const AppLabel(text: 'Confirmar contraseña'),
+              AppField(
                 controller: _confirmPasswordController,
                 hint: '••••••••••',
                 icon: Icons.lock_outline,
@@ -244,46 +227,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   Checkbox(
                     value: _acceptTerms,
                     onChanged: (v) => setState(() => _acceptTerms = v!),
-                    activeColor: _primary,
+                    activeColor: appPrimary,
                     side: const BorderSide(color: Colors.white),
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  const Text('Acepto los ', style: TextStyle(color: _textMuted, fontSize: 13)),
+                  const Text('Acepto los ', style: TextStyle(color: appTextMuted, fontSize: 13)),
                   GestureDetector(
                     onTap: () {},
                     child: const Text('Términos y Condiciones',
-                        style: TextStyle(color: _primary, fontSize: 13, fontWeight: FontWeight.w500)),
+                        style: TextStyle(color: appPrimary, fontSize: 13, fontWeight: FontWeight.w500)),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton.icon(
-                  onPressed: _isLoading ? null : _onCrearCuenta,
-                  icon: _isLoading
-                      ? const SizedBox(width: 20, height: 20,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : const Icon(Icons.person_add_outlined, size: 20),
-                  label: Text(_isLoading ? 'Creando...' : 'Crear cuenta',
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                ),
+              AppButton(
+                label: 'Crear cuenta',
+                icon: Icons.person_add_outlined,
+                onPressed: _onCrearCuenta,
+                isLoading: _isLoading,
               ),
               const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('¿Ya tienes cuenta? ', style: TextStyle(color: _textDim, fontSize: 13)),
+                  const Text('¿Ya tienes cuenta? ', style: TextStyle(color: appTextDim, fontSize: 13)),
                   GestureDetector(
                     onTap: () => context.pushNamed('login-screen'),
                     child: const Text('Inicia sesión →',
-                        style: TextStyle(color: _primary, fontSize: 13)),
+                        style: TextStyle(color: appPrimary, fontSize: 13)),
                   ),
                 ],
               ),
@@ -294,56 +265,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ),
     );
   }
-
-  Widget _buildLabel(String text) => Align(
-        alignment: Alignment.centerLeft,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Text(text, style: const TextStyle(color: _textMuted, fontSize: 12)),
-        ),
-      );
-
-  Widget _buildField({
-    required TextEditingController controller,
-    required String hint,
-    required IconData icon,
-    bool obscure = false,
-    TextInputType? keyboardType,
-    Widget? suffixIcon,
-  }) =>
-      Container(
-        height: 48,
-        margin: const EdgeInsets.only(top: 2),
-        decoration: BoxDecoration(
-          color: _inputBg,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: _fieldBorder),
-        ),
-        child: TextField(
-          controller: controller,
-          obscureText: obscure,
-          keyboardType: keyboardType,
-          style: const TextStyle(color: Colors.white, fontSize: 14),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: const TextStyle(color: _textLight),
-            prefixIcon: Icon(icon, color: Colors.white, size: 18),
-            suffixIcon: suffixIcon,
-            border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-        ),
-      );
 }
 
 // ╔═══════════════════════════════════════════════════════════╗
 // ║  FIN VERSIÓN 2                                            ║
 // ╚═══════════════════════════════════════════════════════════╝
 
+
 /*
 // ╔═══════════════════════════════════════════════════════════╗
-// ║  VERSIÓN 1 — Solo UI (sin base de datos)  ◄ ACTIVA        ║
-// ║  Comenta este bloque para activar la V2                   ║
+// ║  VERSIÓN 1 — Solo UI (sin base de datos)                  ║
 // ╚═══════════════════════════════════════════════════════════╝
 class RegisterScreen extends StatefulWidget {
   static const name = 'register-screen';
@@ -375,7 +306,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   void _onCrearCuenta() {
-    // TODO: conectar con base de datos (usa la V2 para eso)
     if (!_acceptTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Acepta los Términos y Condiciones')),
@@ -393,14 +323,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: appBg,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-
               Align(
                 alignment: Alignment.centerLeft,
                 child: IconButton(
@@ -408,10 +337,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   onPressed: () => context.pop(),
                 ),
               ),
-              Image.asset('assets/images/Logo.png', width: 100, height: 100),
+              Image.asset('lib/presentation/resources/images/Logo.png', width: 100, height: 100),
               const SizedBox(height: 6),
               const Text('MP072',
-                  style: TextStyle(color: _primary, fontSize: 12,
+                  style: TextStyle(color: appPrimary, fontSize: 12,
                       letterSpacing: 2, fontWeight: FontWeight.w500)),
               const SizedBox(height: 12),
               const Text('Crear cuenta',
@@ -419,20 +348,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
               const Text('Completa tus datos para registrarte',
-                  style: TextStyle(color: _textMuted, fontSize: 14)),
+                  style: TextStyle(color: appTextMuted, fontSize: 14)),
               const SizedBox(height: 24),
-              _buildLabel('Nombre'),
-              _buildField(controller: _nombreController, hint: 'Tu nombre', icon: Icons.person_outline),
+              const AppLabel(text: 'Nombre'),
+              AppField(controller: _nombreController, hint: 'Tu nombre', icon: Icons.person_outline),
               const SizedBox(height: 12),
-              _buildLabel('Apellido'),
-              _buildField(controller: _apellidoController, hint: 'Tu apellido', icon: Icons.person_outline),
+              const AppLabel(text: 'Apellido'),
+              AppField(controller: _apellidoController, hint: 'Tu apellido', icon: Icons.person_outline),
               const SizedBox(height: 12),
-              _buildLabel('Correo electrónico'),
-              _buildField(controller: _correoController, hint: 'ejemplo@correo.com',
+              const AppLabel(text: 'Correo electrónico'),
+              AppField(controller: _correoController, hint: 'ejemplo@correo.com',
                   icon: Icons.mail_outline, keyboardType: TextInputType.emailAddress),
               const SizedBox(height: 12),
-              _buildLabel('Contraseña'),
-              _buildField(
+              const AppLabel(text: 'Contraseña'),
+              AppField(
                 controller: _passwordController,
                 hint: '••••••••••',
                 icon: Icons.lock_outline,
@@ -445,8 +374,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              _buildLabel('Confirmar contraseña'),
-              _buildField(
+              const AppLabel(text: 'Confirmar contraseña'),
+              AppField(
                 controller: _confirmPasswordController,
                 hint: '••••••••••',
                 icon: Icons.lock_outline,
@@ -464,44 +393,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   Checkbox(
                     value: _acceptTerms,
                     onChanged: (v) => setState(() => _acceptTerms = v!),
-                    activeColor: _primary,
+                    activeColor: appPrimary,
                     side: const BorderSide(color: Colors.white),
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  const Text('Acepto los ', style: TextStyle(color: _textMuted, fontSize: 13)),
+                  const Text('Acepto los ', style: TextStyle(color: appTextMuted, fontSize: 13)),
                   GestureDetector(
                     onTap: () {},
                     child: const Text('Términos y Condiciones',
-                        style: TextStyle(color: _primary, fontSize: 13,
+                        style: TextStyle(color: appPrimary, fontSize: 13,
                             fontWeight: FontWeight.w500)),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton.icon(
-                  onPressed: _onCrearCuenta,
-                  icon: const Icon(Icons.person_add_outlined, size: 20),
-                  label: const Text('Crear cuenta',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                ),
+              AppButton(
+                label: 'Crear cuenta',
+                icon: Icons.person_add_outlined,
+                onPressed: _onCrearCuenta,
               ),
               const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('¿Ya tienes cuenta? ', style: TextStyle(color: _textDim, fontSize: 13)),
+                  const Text('¿Ya tienes cuenta? ', style: TextStyle(color: appTextDim, fontSize: 13)),
                   GestureDetector(
                     onTap: () => context.pushNamed('login-screen'),
                     child: const Text('Inicia sesión →',
-                        style: TextStyle(color: _primary, fontSize: 13)),
+                        style: TextStyle(color: appPrimary, fontSize: 13)),
                   ),
                 ],
               ),
@@ -512,46 +431,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ),
     );
   }
-
-  Widget _buildLabel(String text) => Align(
-        alignment: Alignment.centerLeft,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Text(text, style: const TextStyle(color: _textMuted, fontSize: 12)),
-        ),
-      );
-
-  Widget _buildField({
-    required TextEditingController controller,
-    required String hint,
-    required IconData icon,
-    bool obscure = false,
-    TextInputType? keyboardType,
-    Widget? suffixIcon,
-  }) =>
-      Container(
-        height: 48,
-        margin: const EdgeInsets.only(top: 2),
-        decoration: BoxDecoration(
-          color: _inputBg,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: _fieldBorder),
-        ),
-        child: TextField(
-          controller: controller,
-          obscureText: obscure,
-          keyboardType: keyboardType,
-          style: const TextStyle(color: Colors.white, fontSize: 14),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: const TextStyle(color: _textLight),
-            prefixIcon: Icon(icon, color: Colors.white, size: 18),
-            suffixIcon: suffixIcon,
-            border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-        ),
-      );
 }
 // ╔═══════════════════════════════════════════════════════════╗
 // ║  FIN VERSIÓN 1                                            ║
