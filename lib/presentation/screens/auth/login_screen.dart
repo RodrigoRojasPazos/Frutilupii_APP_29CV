@@ -4,6 +4,8 @@ import 'package:frutilupii/presentation/resources/colors/color.dart';
 import 'package:frutilupii/presentation/widgets/app_label.dart';
 import 'package:frutilupii/presentation/widgets/app_field.dart';
 import 'package:frutilupii/presentation/widgets/button_widget.dart';
+import 'package:frutilupii/presentation/screens/movies/home_screen.dart';
+import 'package:frutilupii/services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
   static const name = 'login-screen';
@@ -16,6 +18,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _rememberMe = false;
+  bool _isLoading = false;
 
   final _correoController    = TextEditingController();
   final _passwordController  = TextEditingController();
@@ -138,7 +141,26 @@ class _LoginScreenState extends State<LoginScreen> {
                 width: double.infinity,
                 height: 50,
                 child: OutlinedButton(
-                  onPressed: () {},
+                  onPressed: _isLoading
+                      ? null
+                      : () async {
+                          setState(() => _isLoading = true);
+                          try {
+                            final res = await AuthService().signInWithGoogle();
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Google sign-in: ${res['user']['email']}')),
+                            );
+                            context.goNamed(HomeScreen.name);
+                          } catch (e) {
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Error Google Sign-In: $e')),
+                            );
+                          } finally {
+                            if (mounted) setState(() => _isLoading = false);
+                          }
+                        },
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: appFieldBorder),
                     backgroundColor: appInputBg,

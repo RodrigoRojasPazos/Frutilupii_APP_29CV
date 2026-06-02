@@ -22,9 +22,11 @@ import 'package:frutilupii/presentation/resources/colors/color.dart';
 import 'package:frutilupii/presentation/widgets/app_label.dart';
 import 'package:frutilupii/presentation/widgets/app_field.dart';
 import 'package:frutilupii/presentation/widgets/button_widget.dart';
+import 'package:frutilupii/presentation/screens/movies/home_screen.dart';
 // -- Imports SQLite: descomenta para V2, comenta para V1 ------
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
+import 'package:frutilupii/services/auth_service.dart';
 // -------------------------------------------------------------
 
 
@@ -126,26 +128,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isLoading = true);
 
+    final auth = AuthService();
     try {
-      final existe = await DatabaseHelper.correoExiste(_correoController.text.trim());
-      if (existe) {
-        _showSnack('Este correo ya está registrado');
-        return;
-      }
-
-      await DatabaseHelper.insertUsuario({
-        'nombre'    : _nombreController.text.trim(),
-        'apellido'  : _apellidoController.text.trim(),
-        'correo'    : _correoController.text.trim(),
-        'password'  : _passwordController.text,
-        'created_at': DateTime.now().toIso8601String(),
-      });
-
+      final res = await auth.register(_correoController.text.trim(), _passwordController.text);
       if (!mounted) return;
-      _showSnack('¡Cuenta creada exitosamente!');
+      _showSnack('¡Cuenta creada: ${res['user']['email']}!');
       context.pushNamed('login-screen');
     } catch (e) {
       _showSnack('Error al crear la cuenta: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _onGoogleSignIn() async {
+    setState(() => _isLoading = true);
+    final auth = AuthService();
+    try {
+      final res = await auth.signInWithGoogle();
+      if (!mounted) return;
+      _showSnack('Google sign-in: ${res['user']['email']}');
+      context.goNamed(HomeScreen.name);
+    } catch (e) {
+      _showSnack('Error Google Sign-In: $e');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -245,6 +250,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 icon: Icons.person_add_outlined,
                 onPressed: _onCrearCuenta,
                 isLoading: _isLoading,
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                onPressed: _isLoading ? null : _onGoogleSignIn,
+                icon: const Icon(Icons.login),
+                label: const Text('Continuar con Google'),
+                style: ElevatedButton.styleFrom(backgroundColor: appPrimary),
               ),
               const SizedBox(height: 20),
               Row(
