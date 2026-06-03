@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:frutilupii/presentation/resources/colors/color.dart';
+import 'package:frutilupii/presentation/resources/styles/app_styles.dart';
 import 'package:frutilupii/presentation/widgets/app_label.dart';
 import 'package:frutilupii/presentation/widgets/app_field.dart';
 import 'package:frutilupii/presentation/widgets/button_widget.dart';
@@ -20,8 +21,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _rememberMe = false;
   bool _isLoading = false;
 
-  final _correoController    = TextEditingController();
-  final _passwordController  = TextEditingController();
+  final _correoController   = TextEditingController();
+  final _passwordController = TextEditingController();
 
   @override
   void dispose() {
@@ -44,20 +45,13 @@ class _LoginScreenState extends State<LoginScreen> {
               // Logo
               Image.asset('lib/presentation/resources/images/Logo.png', width: 100, height: 100),
               const SizedBox(height: 6),
-              const Text('NOMBRE',
-                  style: TextStyle(
-                      color: appPrimary, fontSize: 12,
-                      letterSpacing: 2, fontWeight: FontWeight.w500)),
+              const Text('Cine Rank', style: AppStyles.appName),
               const SizedBox(height: 12),
 
               // Bienvenida
-              const Text('¡Bienvenid@ de nuevo!',
-                  style: TextStyle(
-                      color: Colors.white, fontSize: 22,
-                      fontWeight: FontWeight.bold)),
+              const Text('¡Bienvenid@ de nuevo!', style: AppStyles.screenTitle),
               const SizedBox(height: 4),
-              const Text('Inicia sesión para continuar',
-                  style: TextStyle(color: appTextMuted, fontSize: 14)),
+              const Text('Inicia sesión para continuar', style: AppStyles.screenSubtitle),
               const SizedBox(height: 24),
 
               // Correo
@@ -79,13 +73,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 obscure: _obscurePassword,
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _obscurePassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
+                    _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                     color: Colors.white, size: 20,
                   ),
-                  onPressed: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
+                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                 ),
               ),
               const SizedBox(height: 8),
@@ -103,25 +94,19 @@ class _LoginScreenState extends State<LoginScreen> {
                         side: const BorderSide(color: Colors.white),
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      const Text('Recuérdame',
-                          style: TextStyle(color: appTextMuted, fontSize: 13)),
+                      const Text('Recuérdame', style: AppStyles.screenSubtitle),
                     ],
                   ),
                   GestureDetector(
                     onTap: () {},
-                    child: const Text('¿Olvidaste tu contraseña?',
-                        style: TextStyle(color: appPrimary, fontSize: 13)),
+                    child: const Text('¿Olvidaste tu contraseña?', style: AppStyles.link),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
 
               // Botón iniciar sesión
-              AppButton(
-                label: 'Iniciar sesión',
-                icon: Icons.login,
-                onPressed: () {},
-              ),
+              AppButton(label: 'Iniciar sesión', icon: Icons.login, onPressed: () {}),
               const SizedBox(height: 16),
 
               // Divisor
@@ -129,8 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Expanded(child: Divider(color: appTextMuted, thickness: 1)),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('o continúa con',
-                      style: TextStyle(color: appTextDim, fontSize: 12)),
+                  child: Text('o continúa con', style: AppStyles.smallMuted),
                 ),
                 Expanded(child: Divider(color: appTextMuted, thickness: 1)),
               ]),
@@ -189,31 +173,27 @@ class _LoginScreenState extends State<LoginScreen> {
               Container(
                 width: 54, height: 54,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF161B27),
+                  color: appFingerprintBg,
                   shape: BoxShape.circle,
                   border: Border.all(color: appFieldBorder),
                 ),
                 child: IconButton(
-                  icon: const Icon(Icons.fingerprint,
-                      color: appPrimary, size: 28),
+                  icon: const Icon(Icons.fingerprint, color: appPrimary, size: 28),
                   onPressed: () {},
                 ),
               ),
               const SizedBox(height: 6),
-              const Text('Iniciar sesión con huella',
-                  style: TextStyle(color: appTextDim, fontSize: 12)),
+              const Text('Iniciar sesión con huella', style: AppStyles.smallMuted),
               const SizedBox(height: 16),
 
               // ¿No tienes cuenta?
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('¿No tienes una cuenta? ',
-                      style: TextStyle(color: appTextDim, fontSize: 13)),
+                  const Text('¿No tienes una cuenta? ', style: AppStyles.mutedText),
                   GestureDetector(
                     onTap: () => context.pushNamed('register-screen'),
-                    child: const Text('Regístrate aquí →',
-                        style: TextStyle(color: appPrimary, fontSize: 13)),
+                    child: const Text('Regístrate aquí →', style: AppStyles.link),
                   ),
                 ],
               ),

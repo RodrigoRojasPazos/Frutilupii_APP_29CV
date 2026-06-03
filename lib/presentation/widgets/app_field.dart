@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frutilupii/presentation/resources/colors/color.dart';
+import 'package:frutilupii/presentation/resources/styles/app_styles.dart';
 
 class AppField extends StatelessWidget {
   final TextEditingController controller;
@@ -33,10 +34,10 @@ class AppField extends StatelessWidget {
         controller: controller,
         obscureText: obscure,
         keyboardType: keyboardType,
-        style: const TextStyle(color: Colors.white, fontSize: 14),
+        style: AppStyles.fieldText,
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: appTextLight),
+          hintStyle: AppStyles.hintText,
           prefixIcon: Icon(icon, color: Colors.white, size: 18),
           suffixIcon: suffixIcon,
           border: InputBorder.none,

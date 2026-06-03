@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:frutilupii/presentation/resources/colors/color.dart';
+import 'package:frutilupii/presentation/resources/styles/app_styles.dart';
 
 class AppLabel extends StatelessWidget {
   final String text;
@@ -12,8 +12,7 @@ class AppLabel extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: Padding(
         padding: const EdgeInsets.only(bottom: 4),
-        child: Text(text,
-            style: const TextStyle(color: appTextMuted, fontSize: 12)),
+        child: Text(text, style: AppStyles.label),
       ),
     );
   }

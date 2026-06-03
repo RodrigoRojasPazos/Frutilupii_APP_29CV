@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frutilupii/presentation/resources/colors/color.dart';
+import 'package:frutilupii/presentation/resources/styles/app_styles.dart';
 
 class AppButton extends StatelessWidget {
   final String label;
@@ -27,8 +28,7 @@ class AppButton extends StatelessWidget {
                 width: 20, height: 20,
                 child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
             : Icon(icon, size: 20),
-        label: Text(isLoading ? 'Cargando...' : label,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+        label: Text(isLoading ? 'Cargando...' : label, style: AppStyles.buttonText),
         style: ElevatedButton.styleFrom(
           backgroundColor: appPrimary,
           foregroundColor: Colors.white,
