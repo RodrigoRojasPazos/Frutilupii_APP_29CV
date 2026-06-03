@@ -43,14 +43,7 @@ class _LoginScreenState extends State<LoginScreen> {
               // Logo
               Image.asset('lib/presentation/resources/images/Logo.png', width: 100, height: 100),
               const SizedBox(height: 6),
-<<<<<<< Updated upstream
-              const Text('Frutilupii', style: AppStyles.appName),
-=======
-              const Text('Cine Rank',
-                  style: TextStyle(
-                      color: appPrimary, fontSize: 12,
-                      letterSpacing: 2, fontWeight: FontWeight.w500)),
->>>>>>> Stashed changes
+              const Text('Cine Rank', style: AppStyles.appName),
               const SizedBox(height: 12),
 
               // Bienvenida
