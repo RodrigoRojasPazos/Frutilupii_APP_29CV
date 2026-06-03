@@ -1,0 +1,28 @@
+^C:\USERS\ELPAB\ONEDRIVE\DESKTOP\FRUTILUPII_APP_29CV\BUILD\WINDOWS\X64\CMAKEFILES\2A7BDF559387291FF434FC473360A062\FLUTTER_WINDOWS.DLL.RULE
+setlocal
+"C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E env FLUTTER_ROOT=C:\flutter PROJECT_DIR=C:\Users\elpab\OneDrive\Desktop\Frutilupii_APP_29CV FLUTTER_ROOT=C:\flutter FLUTTER_EPHEMERAL_DIR=C:\Users\elpab\OneDrive\Desktop\Frutilupii_APP_29CV\windows\flutter\ephemeral PROJECT_DIR=C:\Users\elpab\OneDrive\Desktop\Frutilupii_APP_29CV FLUTTER_TARGET=C:\Users\elpab\OneDrive\Desktop\Frutilupii_APP_29CV\lib\main.dart DART_DEFINES=R09PR0xFX1dFQl9DTElFTlRfSUQ9eW91ci13ZWItY2xpZW50LWlkLmFwcHMuZ29vZ2xldXNlcmNvbnRlbnQuY29t,RkxVVFRFUl9WRVJTSU9OPTMuNDEuOQ==,RkxVVFRFUl9DSEFOTkVMPXN0YWJsZQ==,RkxVVFRFUl9HSVRfVVJMPWh0dHBzOi8vZ2l0aHViLmNvbS9mbHV0dGVyL2ZsdXR0ZXIuZ2l0,RkxVVFRFUl9GUkFNRVdPUktfUkVWSVNJT049MDBiMGM5MWYwNg==,RkxVVFRFUl9FTkdJTkVfUkVWSVNJT049NDJkM2Q3NWE1Ng==,RkxVVFRFUl9EQVJUX1ZFUlNJT049My4xMS41 DART_OBFUSCATION=false TRACK_WIDGET_CREATION=true TREE_SHAKE_ICONS=false PACKAGE_CONFIG=C:\Users\elpab\OneDrive\Desktop\Frutilupii_APP_29CV\.dart_tool\package_config.json C:/flutter/packages/flutter_tools/bin/tool_backend.bat windows-x64 Debug
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\ELPAB\ONEDRIVE\DESKTOP\FRUTILUPII_APP_29CV\BUILD\WINDOWS\X64\CMAKEFILES\49F395D743F09AA0C3326D66CA02FA57\FLUTTER_ASSEMBLE.RULE
+setlocal
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\ELPAB\ONEDRIVE\DESKTOP\FRUTILUPII_APP_29CV\WINDOWS\FLUTTER\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/Users/elpab/OneDrive/Desktop/Frutilupii_APP_29CV/windows -BC:/Users/elpab/OneDrive/Desktop/Frutilupii_APP_29CV/build/windows/x64 --check-stamp-file C:/Users/elpab/OneDrive/Desktop/Frutilupii_APP_29CV/build/windows/x64/flutter/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
