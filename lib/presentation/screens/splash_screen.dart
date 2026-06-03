@@ -67,7 +67,7 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Frutilupii',
+                  'Cine Rank',
                   style: TextStyle(
                     color: appPrimary,
                     fontSize: 14,
