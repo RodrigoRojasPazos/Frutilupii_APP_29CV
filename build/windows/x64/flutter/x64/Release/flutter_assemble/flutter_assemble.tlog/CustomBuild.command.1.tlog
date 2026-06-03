@@ -1,0 +1,28 @@
+^C:\USERS\RODRIGO ROJAS PAZOS\FRUTILUPII_APP_29CV\BUILD\WINDOWS\X64\CMAKEFILES\49430809E5567CB8BE9391D36B71019C\FLUTTER_WINDOWS.DLL.RULE
+setlocal
+"C:\Program Files\Microsoft Visual Studio\18\Insiders\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E env "FLUTTER_ROOT=C:\Users\Rodrigo Rojas Pazos\Frutilupii_APP_29CV\flutter" "PROJECT_DIR=C:\Users\Rodrigo Rojas Pazos\Frutilupii_APP_29CV" "FLUTTER_ROOT=C:\Users\Rodrigo Rojas Pazos\Frutilupii_APP_29CV\flutter" "FLUTTER_EPHEMERAL_DIR=C:\Users\Rodrigo Rojas Pazos\Frutilupii_APP_29CV\windows\flutter\ephemeral" "PROJECT_DIR=C:\Users\Rodrigo Rojas Pazos\Frutilupii_APP_29CV" FLUTTER_TARGET=lib\main.dart DART_DEFINES=RkxVVFRFUl9WRVJTSU9OPTMuNDQuMA==,RkxVVFRFUl9DSEFOTkVMPXN0YWJsZQ==,RkxVVFRFUl9HSVRfVVJMPWh0dHBzOi8vZ2l0aHViLmNvbS9mbHV0dGVyL2ZsdXR0ZXIuZ2l0,RkxVVFRFUl9GUkFNRVdPUktfUkVWSVNJT049NTU5ZmZhM2Y3NQ==,RkxVVFRFUl9FTkdJTkVfUkVWSVNJT049NGM1MjVkYWM1ZQ==,RkxVVFRFUl9EQVJUX1ZFUlNJT049My4xMi4w DART_OBFUSCATION=false TRACK_WIDGET_CREATION=true TREE_SHAKE_ICONS=true "PACKAGE_CONFIG=C:\Users\Rodrigo Rojas Pazos\Frutilupii_APP_29CV\.dart_tool\package_config.json" "C:/Users/Rodrigo Rojas Pazos/Frutilupii_APP_29CV/flutter/packages/flutter_tools/bin/tool_backend.bat" windows-x64 Release
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\RODRIGO ROJAS PAZOS\FRUTILUPII_APP_29CV\BUILD\WINDOWS\X64\CMAKEFILES\70D7F6BCDE763C68C9C1B0121DB8CBC9\FLUTTER_ASSEMBLE.RULE
+setlocal
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
+^C:\USERS\RODRIGO ROJAS PAZOS\FRUTILUPII_APP_29CV\WINDOWS\FLUTTER\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\Microsoft Visual Studio\18\Insiders\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" "-SC:/Users/Rodrigo Rojas Pazos/Frutilupii_APP_29CV/windows" "-BC:/Users/Rodrigo Rojas Pazos/Frutilupii_APP_29CV/build/windows/x64" --check-stamp-file "C:/Users/Rodrigo Rojas Pazos/Frutilupii_APP_29CV/build/windows/x64/flutter/CMakeFiles/generate.stamp"
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
