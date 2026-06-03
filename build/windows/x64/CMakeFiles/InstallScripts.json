@@ -1,0 +1,11 @@
+{
+	"InstallScripts" : 
+	[
+		"C:/Users/Rodrigo Rojas Pazos/Desktop/v2/Frutilupii_APP_29CV-main/build/windows/x64/cmake_install.cmake",
+		"C:/Users/Rodrigo Rojas Pazos/Desktop/v2/Frutilupii_APP_29CV-main/build/windows/x64/flutter/cmake_install.cmake",
+		"C:/Users/Rodrigo Rojas Pazos/Desktop/v2/Frutilupii_APP_29CV-main/build/windows/x64/runner/cmake_install.cmake",
+		"C:/Users/Rodrigo Rojas Pazos/Desktop/v2/Frutilupii_APP_29CV-main/build/windows/x64/plugins/local_auth_windows/cmake_install.cmake",
+		"C:/Users/Rodrigo Rojas Pazos/Desktop/v2/Frutilupii_APP_29CV-main/build/windows/x64/plugins/url_launcher_windows/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

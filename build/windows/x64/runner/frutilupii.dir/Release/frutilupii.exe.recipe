@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <ProjectOutputs>
+    <ProjectOutput>
+      <FullPath>C:\Users\Rodrigo Rojas Pazos\Desktop\v2\Frutilupii_APP_29CV-main\build\windows\x64\x64\Release\ZERO_CHECK</FullPath>
+    </ProjectOutput>
+    <ProjectOutput>
+      <FullPath>C:\Users\Rodrigo Rojas Pazos\Desktop\v2\Frutilupii_APP_29CV-main\build\windows\x64\flutter\x64\Release\flutter_assemble</FullPath>
+    </ProjectOutput>
+    <ProjectOutput>
+      <FullPath>C:\Users\Rodrigo Rojas Pazos\Desktop\v2\Frutilupii_APP_29CV-main\build\windows\x64\plugins\local_auth_windows\Release\local_auth_windows_plugin.dll</FullPath>
+    </ProjectOutput>
+    <ProjectOutput>
+      <FullPath>C:\Users\Rodrigo Rojas Pazos\Desktop\v2\Frutilupii_APP_29CV-main\build\windows\x64\plugins\url_launcher_windows\Release\url_launcher_windows_plugin.dll</FullPath>
+    </ProjectOutput>
+    <ProjectOutput>
+      <FullPath>C:\Users\Rodrigo Rojas Pazos\Desktop\v2\Frutilupii_APP_29CV-main\build\windows\x64\runner\Release\frutilupii.exe</FullPath>
+    </ProjectOutput>
+  </ProjectOutputs>
+  <ContentFiles />
+  <SatelliteDlls />
+  <NonRecipeFileRefs />
+</Project>

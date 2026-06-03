@@ -1,0 +1,1 @@
+ C:\\Users\\Rodrigo\ Rojas\ Pazos\\Desktop\\v2\\Frutilupii_APP_29CV-main\\.dart_tool\\flutter_build\\4c6f14da42ad01d0d5e9d050fe044a5c\\dart_build_result.json: 
