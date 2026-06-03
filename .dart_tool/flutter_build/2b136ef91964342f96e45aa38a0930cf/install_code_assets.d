@@ -1,0 +1,1 @@
+ C:\\Users\\elpab\\OneDrive\\Desktop\\Frutilupii_APP_29CV\\.dart_tool\\flutter_build\\2b136ef91964342f96e45aa38a0930cf\\native_assets.json: 
