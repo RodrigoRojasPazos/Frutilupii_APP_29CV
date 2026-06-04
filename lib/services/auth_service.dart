@@ -1,10 +1,11 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:google_sign_in_all_platforms/google_sign_in_all_platforms.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// 🔑 PON AQUÍ TUS CREDENCIALES DE GOOGLE CLOUD CONSOLE
+
 const String _clientId =
     '795361432898-8e21m8rdtv5g1aadv6dv2iibefkjko48.apps.googleusercontent.com';
 const String _clientSecret = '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';
@@ -32,7 +33,16 @@ class AuthService {
   static const String _sessionTokenKey = 'biometric_session_token';
 
   final String baseUrl;
-  AuthService({String? baseUrl}) : baseUrl = baseUrl ?? 'http://localhost:3000';
+  AuthService({String? baseUrl})
+      : baseUrl = baseUrl ?? _defaultBaseUrl();
+
+  static String _defaultBaseUrl() {
+    const envUrl = String.fromEnvironment('BACKEND_URL');
+    if (envUrl.isNotEmpty) return envUrl;
+    if (kIsWeb) return 'http://localhost:3000';
+    if (Platform.isAndroid) return 'http://10.0.2.2:3000';
+    return 'http://localhost:3000';
+  }
 
   Future<Map<String, dynamic>> register(String email, String password) async {
     final resp = await http.post(
