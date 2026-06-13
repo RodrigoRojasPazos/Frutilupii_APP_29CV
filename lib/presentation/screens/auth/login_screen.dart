@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:frutilupii/presentation/resources/colors/color.dart';
-import 'package:frutilupii/presentation/resources/styles/app_styles.dart';
 import 'package:frutilupii/presentation/widgets/app_label.dart';
 import 'package:frutilupii/presentation/widgets/app_field.dart';
 import 'package:frutilupii/presentation/widgets/button_widget.dart';
@@ -18,17 +18,47 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
-  bool _rememberMe = false;
-  bool _isLoading = false;
+  bool _rememberMe      = false;
+  bool _isLoading       = false;
 
   final _correoController   = TextEditingController();
   final _passwordController = TextEditingController();
+  final _localAuth          = LocalAuthentication();
 
   @override
   void dispose() {
     _correoController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loginWithBiometrics() async {
+    try {
+      final canCheck         = await _localAuth.canCheckBiometrics;
+      final isDeviceSupported = await _localAuth.isDeviceSupported();
+
+      if (!canCheck || !isDeviceSupported) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Huella no disponible en este dispositivo')),
+        );
+        return;
+      }
+
+      final authenticated = await _localAuth.authenticate(
+        localizedReason: 'Usa tu huella para iniciar sesión en Frutilupii',
+        options: const AuthenticationOptions(biometricOnly: true),
+      );
+
+      if (authenticated && mounted) {
+        context.goNamed(HomeScreen.name);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error al autenticar: $e')),
+      );
+    }
   }
 
   @override
@@ -43,15 +73,23 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
 
               // Logo
-              Image.asset('lib/presentation/resources/images/Logo.png', width: 100, height: 100),
+              Image.asset('lib/presentation/resources/images/Logo.png',
+                  width: 100, height: 100),
               const SizedBox(height: 6),
-              const Text('Cine Rank', style: AppStyles.appName),
+              const Text('Cine Rank',
+                  style: TextStyle(
+                      color: appPrimary, fontSize: 12,
+                      letterSpacing: 2, fontWeight: FontWeight.w500)),
               const SizedBox(height: 12),
 
               // Bienvenida
-              const Text('¡Bienvenid@ de nuevo!', style: AppStyles.screenTitle),
+              const Text('¡Bienvenid@ de nuevo!',
+                  style: TextStyle(
+                      color: Colors.white, fontSize: 22,
+                      fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
-              const Text('Inicia sesión para continuar', style: AppStyles.screenSubtitle),
+              const Text('Inicia sesión para continuar',
+                  style: TextStyle(color: appTextMuted, fontSize: 14)),
               const SizedBox(height: 24),
 
               // Correo
@@ -73,10 +111,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 obscure: _obscurePassword,
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                    _obscurePassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
                     color: Colors.white, size: 20,
                   ),
-                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
                 ),
               ),
               const SizedBox(height: 8),
@@ -94,19 +135,25 @@ class _LoginScreenState extends State<LoginScreen> {
                         side: const BorderSide(color: Colors.white),
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      const Text('Recuérdame', style: AppStyles.screenSubtitle),
+                      const Text('Recuérdame',
+                          style: TextStyle(color: appTextMuted, fontSize: 13)),
                     ],
                   ),
                   GestureDetector(
                     onTap: () {},
-                    child: const Text('¿Olvidaste tu contraseña?', style: AppStyles.link),
+                    child: const Text('¿Olvidaste tu contraseña?',
+                        style: TextStyle(color: appPrimary, fontSize: 13)),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
 
               // Botón iniciar sesión
-              AppButton(label: 'Iniciar sesión', icon: Icons.login, onPressed: () {}),
+              AppButton(
+                label: 'Iniciar sesión',
+                icon: Icons.login,
+                onPressed: () {},
+              ),
               const SizedBox(height: 16),
 
               // Divisor
@@ -114,7 +161,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 Expanded(child: Divider(color: appTextMuted, thickness: 1)),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('o continúa con', style: AppStyles.smallMuted),
+                  child: Text('o continúa con',
+                      style: TextStyle(color: appTextDim, fontSize: 12)),
                 ),
                 Expanded(child: Divider(color: appTextMuted, thickness: 1)),
               ]),
@@ -129,16 +177,23 @@ class _LoginScreenState extends State<LoginScreen> {
                       ? null
                       : () async {
                           setState(() => _isLoading = true);
+
+                          // Captura context antes del await
+                          final messenger = ScaffoldMessenger.of(context);
+                          final router    = GoRouter.of(context);
+
                           try {
                             final res = await AuthService().signInWithGoogle();
                             if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Google sign-in: ${res['user']['email']}')),
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text('Google sign-in: ${res['user']['email']}'),
+                              ),
                             );
-                            context.goNamed(HomeScreen.name);
+                            router.goNamed(HomeScreen.name);
                           } catch (e) {
                             if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            messenger.showSnackBar(
                               SnackBar(content: Text('Error Google Sign-In: $e')),
                             );
                           } finally {
@@ -154,8 +209,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Image.network(
-                          'https://www.google.com/favicon.ico',
+                      Image.network('https://www.google.com/favicon.ico',
                           width: 20, height: 20),
                       const SizedBox(width: 10),
                       const Text('Google',
@@ -173,27 +227,31 @@ class _LoginScreenState extends State<LoginScreen> {
               Container(
                 width: 54, height: 54,
                 decoration: BoxDecoration(
-                  color: appFingerprintBg,
+                  color: const Color(0xFF161B27),
                   shape: BoxShape.circle,
                   border: Border.all(color: appFieldBorder),
                 ),
                 child: IconButton(
-                  icon: const Icon(Icons.fingerprint, color: appPrimary, size: 28),
-                  onPressed: () {},
+                  icon: const Icon(Icons.fingerprint,
+                      color: appPrimary, size: 28),
+                  onPressed: _loginWithBiometrics,
                 ),
               ),
               const SizedBox(height: 6),
-              const Text('Iniciar sesión con huella', style: AppStyles.smallMuted),
+              const Text('Iniciar sesión con huella',
+                  style: TextStyle(color: appTextDim, fontSize: 12)),
               const SizedBox(height: 16),
 
               // ¿No tienes cuenta?
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('¿No tienes una cuenta? ', style: AppStyles.mutedText),
+                  const Text('¿No tienes una cuenta? ',
+                      style: TextStyle(color: appTextDim, fontSize: 13)),
                   GestureDetector(
                     onTap: () => context.pushNamed('register-screen'),
-                    child: const Text('Regístrate aquí →', style: AppStyles.link),
+                    child: const Text('Regístrate aquí →',
+                        style: TextStyle(color: appPrimary, fontSize: 13)),
                   ),
                 ],
               ),
