@@ -17,7 +17,7 @@ Widget _slideTransition(Animation<double> animation, Widget child) {
 }
 
 final appRouter = GoRouter(
-  initialLocation: '/splash',
+initialLocation: '/splash',
 
   routes: [
     GoRoute(
