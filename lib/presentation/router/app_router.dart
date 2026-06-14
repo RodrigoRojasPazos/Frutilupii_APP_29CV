@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../screens/movies/home_screen.dart';
+import '../screens/movies/movie_list_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/splash_screen.dart';
 
-// Transición slide desde la derecha
 Widget _slideTransition(Animation<double> animation, Widget child) {
   return SlideTransition(
     position: Tween<Offset>(
@@ -17,7 +17,7 @@ Widget _slideTransition(Animation<double> animation, Widget child) {
 }
 
 final appRouter = GoRouter(
-  initialLocation: '/splash',
+initialLocation: '/splash',
 
   routes: [
     GoRoute(
@@ -59,6 +59,32 @@ final appRouter = GoRouter(
         transitionsBuilder: (context, animation, _, child) =>
             _slideTransition(animation, child),
       ),
+    ),
+    GoRoute(
+      path: '/movies',
+      name: MovieListScreen.name,
+      pageBuilder: (context, state) {
+        final extra = state.extra as Map;
+        return CustomTransitionPage(
+          key: state.pageKey,
+          child: MovieListScreen(title: extra['title'], endpoint: extra['endpoint']),
+          transitionsBuilder: (context, animation, _, child) =>
+              _slideTransition(animation, child),
+        );
+      },
+    ),
+    GoRoute(
+      path: '/category-movies',
+      name: CategoryMoviesScreen.name,
+      pageBuilder: (context, state) {
+        final extra = state.extra as Map;
+        return CustomTransitionPage(
+          key: state.pageKey,
+          child: CategoryMoviesScreen(genreId: extra['genreId'], genreName: extra['genreName']),
+          transitionsBuilder: (context, animation, _, child) =>
+              _slideTransition(animation, child),
+        );
+      },
     ),
   ],
 );
