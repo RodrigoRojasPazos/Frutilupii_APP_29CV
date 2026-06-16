@@ -5,7 +5,7 @@ android/.gradle/
 .flutter-plugins
 .flutter-plugins-dependencies
 .packages
-.env
+
 
 **/node_modules/
 backend/

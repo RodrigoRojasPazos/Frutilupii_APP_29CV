@@ -18,6 +18,8 @@ class AuthService {
 
   Future<Map<String, dynamic>> register(String email, String password, String nombre) async {
     final db = DatabaseService();
+    final existing = await db.getUserByEmail(email);
+    if (existing != null) throw Exception('Este correo ya está registrado');
     final id = await db.insertUser({
       'email': email,
       'password': password,

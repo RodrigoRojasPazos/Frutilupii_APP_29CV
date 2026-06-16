@@ -152,7 +152,38 @@ class _LoginScreenState extends State<LoginScreen> {
               AppButton(
                 label: 'Iniciar sesión',
                 icon: Icons.login,
-                onPressed: () {},
+                isLoading: _isLoading,
+                onPressed: _isLoading ? null : () async {
+                  if (_correoController.text.trim().isEmpty || _passwordController.text.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Completa todos los campos')),
+                    );
+                    return;
+                  }
+
+                  setState(() => _isLoading = true);
+                  final messenger = ScaffoldMessenger.of(context);
+                  final router    = GoRouter.of(context);
+
+                  try {
+                    await AuthService().login(
+                      _correoController.text.trim(),
+                      _passwordController.text,
+                    );
+                    if (!mounted) return;
+                    messenger.showSnackBar(
+                      const SnackBar(content: Text('Inicio de sesión exitoso')),
+                    );
+                    router.goNamed(HomeScreen.name);
+                  } catch (e) {
+                    if (!mounted) return;
+                    messenger.showSnackBar(
+                      SnackBar(content: Text('Error: ${e.toString().replaceFirst('Exception: ', '')}')),
+                    );
+                  } finally {
+                    if (mounted) setState(() => _isLoading = false);
+                  }
+                },
               ),
               const SizedBox(height: 16),
 

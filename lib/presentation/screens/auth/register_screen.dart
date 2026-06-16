@@ -7,51 +7,8 @@ import 'package:frutilupii/presentation/widgets/app_label.dart';
 import 'package:frutilupii/presentation/widgets/app_field.dart';
 import 'package:frutilupii/presentation/widgets/button_widget.dart';
 import 'package:frutilupii/presentation/widgets/google_button_widget.dart';
-// -- Imports SQLite: descomenta para V2, comenta para V1 ------
-import 'package:sqflite/sqflite.dart';
-import 'package:path/path.dart' as p;
-
-class DatabaseHelper {
-  static Database? _db;
-
-  static Future<Database> get database async {
-    if (_db != null) return _db!;
-    _db = await _initDB();
-    return _db!;
-  }
-
-  static Future<Database> _initDB() async {
-    final dbPath = await getDatabasesPath();
-    final path = p.join(dbPath, 'frutilupii.db');
-    return openDatabase(
-      path,
-      version: 1,
-      onCreate: (db, version) async {
-        await db.execute('''
-          CREATE TABLE usuarios (
-            id         INTEGER PRIMARY KEY AUTOINCREMENT,
-            nombre     TEXT    NOT NULL,
-            apellido   TEXT    NOT NULL,
-            correo     TEXT    NOT NULL UNIQUE,
-            password   TEXT    NOT NULL,
-            created_at TEXT    NOT NULL
-          )
-        ''');
-      },
-    );
-  }
-
-  static Future<int> insertUsuario(Map<String, dynamic> usuario) async {
-    final db = await database;
-    return db.insert('usuarios', usuario, conflictAlgorithm: ConflictAlgorithm.abort);
-  }
-
-  static Future<bool> correoExiste(String correo) async {
-    final db = await database;
-    final result = await db.query('usuarios', where: 'correo = ?', whereArgs: [correo], limit: 1);
-    return result.isNotEmpty;
-  }
-}
+import 'package:frutilupii/services/auth_service.dart';
+import 'package:frutilupii/presentation/screens/movies/home_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   static const name = 'register-screen';
@@ -97,22 +54,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final existe = await DatabaseHelper.correoExiste(_correoController.text.trim());
-      if (existe) { _showSnack('Este correo ya está registrado'); return; }
+      final messenger = ScaffoldMessenger.of(context);
+      final router    = GoRouter.of(context);
 
-      await DatabaseHelper.insertUsuario({
-        'nombre'    : _nombreController.text.trim(),
-        'apellido'  : _apellidoController.text.trim(),
-        'correo'    : _correoController.text.trim(),
-        'password'  : _passwordController.text,
-        'created_at': DateTime.now().toIso8601String(),
-      });
+      await AuthService().register(
+        _correoController.text.trim(),
+        _passwordController.text,
+        '${_nombreController.text.trim()} ${_apellidoController.text.trim()}',
+      );
 
       if (!mounted) return;
-      _showSnack('¡Cuenta creada exitosamente!');
-      context.pushNamed('login-screen');
+      messenger.showSnackBar(const SnackBar(content: Text('¡Cuenta creada exitosamente!')));
+      router.goNamed(HomeScreen.name);
     } catch (e) {
-      _showSnack('Error al crear la cuenta: $e');
+      _showSnack(e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -230,7 +185,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 8),
 
               // Botón Google
-              GoogleButton(onPressed: () {}),
+              GoogleButton(onPressed: _isLoading ? null : () async {
+                setState(() => _isLoading = true);
+                final messenger = ScaffoldMessenger.of(context);
+                final router    = GoRouter.of(context);
+                try {
+                  final res = await AuthService().signInWithGoogle();
+                  if (!mounted) return;
+                  messenger.showSnackBar(
+                    SnackBar(content: Text('Google sign-in: ${res['user']['email']}')),
+                  );
+                  router.goNamed(HomeScreen.name);
+                } catch (e) {
+                  if (!mounted) return;
+                  messenger.showSnackBar(
+                    SnackBar(content: Text('Error Google Sign-In: $e')),
+                  );
+                } finally {
+                  if (mounted) setState(() => _isLoading = false);
+                }
+              }),
               const SizedBox(height: 8),
 
             ],
