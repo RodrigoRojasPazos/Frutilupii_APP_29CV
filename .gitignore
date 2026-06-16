@@ -6,6 +6,7 @@ android/.gradle/
 .flutter-plugins-dependencies
 .packages
 .env
+
 **/node_modules/
 backend/
 *.iml
