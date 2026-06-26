@@ -278,7 +278,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const Text('Acepto los ', style: AppStyles.screenSubtitle),
                   GestureDetector(
-                    onTap: () {},
+                    onTap: () => context.pushNamed('terms-screen'),
                     child: const Text(
                       'Términos y Condiciones',
                       style: AppStyles.link,
@@ -439,7 +439,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const Text('Acepto los ', style: AppStyles.screenSubtitle),
                   GestureDetector(
-                    onTap: () {},
+                    onTap: () => context.pushNamed('terms-screen'),
                     child: const Text('Términos y Condiciones', style: AppStyles.link),
                   ),
                 ],

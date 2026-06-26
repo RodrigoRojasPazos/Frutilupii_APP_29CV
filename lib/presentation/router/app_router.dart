@@ -4,6 +4,7 @@ import '../screens/movies/home_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/splash_screen.dart';
+import '../screens/terms_screen.dart';
 
 // Transición slide desde la derecha
 Widget _slideTransition(Animation<double> animation, Widget child) {
@@ -46,6 +47,16 @@ final appRouter = GoRouter(
       pageBuilder: (context, state) => CustomTransitionPage(
         key: state.pageKey,
         child: const RegisterScreen(),
+        transitionsBuilder: (context, animation, _, child) =>
+            _slideTransition(animation, child),
+      ),
+    ),
+    GoRoute(
+      path: '/terms',
+      name: TermsScreen.name,
+      pageBuilder: (context, state) => CustomTransitionPage(
+        key: state.pageKey,
+        child: const TermsScreen(),
         transitionsBuilder: (context, animation, _, child) =>
             _slideTransition(animation, child),
       ),
