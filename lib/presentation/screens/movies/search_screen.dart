@@ -1,0 +1,183 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:frutilupii/presentation/resources/colors/color.dart';
+import 'package:frutilupii/presentation/resources/styles/app_styles.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+final _apiKey = dotenv.env['THE_MOVIEDB_KEY'] ?? '';
+const _baseUrl  = 'https://api.themoviedb.org/3';
+const _imageUrl = 'https://image.tmdb.org/t/p/w500';
+const _lang     = 'es-MX';
+
+class SearchScreen extends StatefulWidget {
+  static const name = 'search-screen';
+  const SearchScreen({super.key});
+
+  @override
+  State<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends State<SearchScreen> {
+  final _queryController = TextEditingController();
+  final _focusNode = FocusNode();
+  List _results = [];
+  bool _isLoading = false;
+  bool _hasSearched = false;
+  Timer? _debounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.requestFocus();
+    _queryController.addListener(_onQueryChanged);
+  }
+
+  @override
+  void dispose() {
+    _queryController.removeListener(_onQueryChanged);
+    _queryController.dispose();
+    _focusNode.dispose();
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onQueryChanged() {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      final q = _queryController.text.trim();
+      if (q.length >= 2) {
+        _search(q);
+      } else {
+        setState(() {
+          _results = [];
+          _hasSearched = false;
+        });
+      }
+    });
+  }
+
+  Future<void> _search(String query) async {
+    setState(() => _isLoading = true);
+    try {
+      final uri = Uri.parse('$_baseUrl/search/movie?api_key=$_apiKey&language=$_lang&query=${Uri.encodeComponent(query)}');
+      final res = await http.get(uri);
+      final data = jsonDecode(res.body);
+      if (!mounted) return;
+      setState(() {
+        _results = data['results'] ?? [];
+        _hasSearched = true;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _hasSearched = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: appBg,
+      appBar: AppBar(
+        backgroundColor: appBg,
+        title: SizedBox(
+          height: 40,
+          child: TextField(
+            controller: _queryController,
+            focusNode: _focusNode,
+            style: const TextStyle(color: Colors.white, fontSize: 14),
+            decoration: InputDecoration(
+              hintText: 'Buscar películas...',
+              hintStyle: const TextStyle(color: appTextDim),
+              prefixIcon: const Icon(Icons.search, color: appTextDim, size: 20),
+              suffixIcon: _queryController.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear, color: appTextDim, size: 18),
+                      onPressed: () {
+                        _queryController.clear();
+                        setState(() {
+                          _results = [];
+                          _hasSearched = false;
+                        });
+                      },
+                    )
+                  : null,
+              filled: true,
+              fillColor: appInputBg,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
+            ),
+          ),
+        ),
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator(color: appPrimary))
+          : _hasSearched && _results.isEmpty
+              ? const Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.search_off, color: appTextDim, size: 48),
+                      SizedBox(height: 12),
+                      Text('No se encontraron resultados',
+                          style: TextStyle(color: appTextMuted, fontSize: 16)),
+                    ],
+                  ),
+                )
+              : _results.isEmpty
+                  ? const Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.movie_outlined, color: appTextDim, size: 48),
+                          SizedBox(height: 12),
+                          Text('Escribe al menos 2 caracteres para buscar',
+                              style: TextStyle(color: appTextMuted, fontSize: 14)),
+                        ],
+                      ),
+                    )
+                  : GridView.builder(
+                      padding: const EdgeInsets.all(16),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 0.6,
+                      ),
+                      itemCount: _results.length,
+                      itemBuilder: (_, i) {
+                        final m = _results[i];
+                        final poster = m['poster_path'] != null ? '$_imageUrl${m['poster_path']}' : null;
+                        return GestureDetector(
+                          onTap: () => context.pushNamed('movie-detail', extra: m),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: poster != null
+                                      ? Image.network(poster, fit: BoxFit.cover, width: double.infinity)
+                                      : Container(color: appInputBg, child: const Center(child: Icon(Icons.movie, color: appTextDim))),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(m['title'] ?? '', style: AppStyles.smallMuted,
+                                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+    );
+  }
+}
