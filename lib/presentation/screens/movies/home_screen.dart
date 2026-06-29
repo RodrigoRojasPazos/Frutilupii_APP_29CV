@@ -30,6 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List _popular   = [];
   List _upcoming  = [];
   List _genres    = [];
+  List _series    = [];
   bool _isLoading = true;
 
   final List _reviews = [
@@ -91,6 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _fetch('/movie/popular'),
         _fetch('/movie/upcoming'),
         _fetch('/genre/movie/list'),
+        _fetch('/tv/popular'),
       ]);
 
       setState(() {
@@ -99,6 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _popular   = results[2]['results'] ?? [];
         _upcoming  = results[3]['results'] ?? [];
         _genres    = results[4]['genres'] ?? [];
+        _series    = results[5]['results'] ?? [];
         _isLoading = false;
       });
     } catch (e) {
@@ -230,7 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           context.pushNamed(MovieListScreen.name, extra: {'title': 'Series', 'endpoint': '/tv/popular'});
                         }),
                         const SizedBox(height: 12),
-                        _TopProfilesList(movies: _topRated.take(5).toList()),
+                        _TopProfilesList(movies: _series.take(5).toList()),
                         const SizedBox(height: 24),
                         _SectionHeader(title: 'Comentarios', onSeeAll: () {}),
                         const SizedBox(height: 12),
@@ -244,7 +247,19 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
-      bottomNavigationBar: const CustomNavBar(),
+      bottomNavigationBar: CustomNavBar(
+        selectedIndex: 0,
+        onItemTapped: (index) {
+          switch (index) {
+            case 1:
+              context.goNamed('bookmarks_screen');
+            case 2:
+              context.goNamed('favorites_screen');
+            case 3:
+              context.goNamed('profile_screen');
+          }
+        },
+      ),
     );
   }
 }

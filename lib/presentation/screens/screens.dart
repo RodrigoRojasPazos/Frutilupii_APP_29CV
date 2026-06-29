@@ -5,3 +5,6 @@ export 'auth/terms_screen.dart';
 export 'movies/search_screen.dart';
 export 'movies/movie_list_screen.dart';
 export 'splash_screen.dart';
+export 'bookmarks/bookmarks_screen.dart';
+export 'favorites/favorites_screen.dart';
+export 'profile/profile_screen.dart';

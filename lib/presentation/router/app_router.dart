@@ -8,6 +8,9 @@ import '../screens/auth/register_screen.dart';
 import '../screens/auth/terms_screen.dart';
 import '../screens/splash_screen.dart';
 import '../screens/movies/movie_detail_screen.dart';
+import '../screens/bookmarks/bookmarks_screen.dart';
+import '../screens/favorites/favorites_screen.dart';
+import '../screens/profile/profile_screen.dart';
 
 Widget _slideTransition(Animation<double> animation, Widget child) {
   return SlideTransition(
@@ -118,6 +121,36 @@ initialLocation: '/splash',
       pageBuilder: (context, state) => CustomTransitionPage(
         key: state.pageKey,
         child: const SearchScreen(),
+        transitionsBuilder: (context, animation, _, child) =>
+            _slideTransition(animation, child),
+      ),
+    ),
+    GoRoute(
+      path: '/bookmarks',
+      name: BookmarksScreen.name,
+      pageBuilder: (context, state) => CustomTransitionPage(
+        key: state.pageKey,
+        child: const BookmarksScreen(),
+        transitionsBuilder: (context, animation, _, child) =>
+            _slideTransition(animation, child),
+      ),
+    ),
+    GoRoute(
+      path: '/favorites',
+      name: FavoritesScreen.name,
+      pageBuilder: (context, state) => CustomTransitionPage(
+        key: state.pageKey,
+        child: const FavoritesScreen(),
+        transitionsBuilder: (context, animation, _, child) =>
+            _slideTransition(animation, child),
+      ),
+    ),
+    GoRoute(
+      path: '/profile',
+      name: ProfileScreen.name,
+      pageBuilder: (context, state) => CustomTransitionPage(
+        key: state.pageKey,
+        child: const ProfileScreen(),
         transitionsBuilder: (context, animation, _, child) =>
             _slideTransition(animation, child),
       ),

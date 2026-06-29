@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:frutilupii/presentation/resources/colors/color.dart';
 
-class CustomNavBar extends StatefulWidget {
-  const CustomNavBar({super.key});
+class CustomNavBar extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onItemTapped;
 
-  @override
-  State<CustomNavBar> createState() => _CustomNavBarState();
-}
-
-class _CustomNavBarState extends State<CustomNavBar> {
-  int _selected = 0;
+  const CustomNavBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onItemTapped,
+  });
 
   static const _icons = [
     Icons.home_outlined,
@@ -41,9 +41,9 @@ class _CustomNavBarState extends State<CustomNavBar> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: List.generate(_icons.length, (i) {
-            final isSelected = _selected == i;
+            final isSelected = selectedIndex == i;
             return GestureDetector(
-              onTap: () => setState(() => _selected = i),
+              onTap: () => onItemTapped(i),
               behavior: HitTestBehavior.opaque,
               child: SizedBox(
                 width: 72,
