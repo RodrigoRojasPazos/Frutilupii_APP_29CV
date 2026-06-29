@@ -184,20 +184,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               Row(
                 children: [
-                  Checkbox(
-                    value: _acceptTerms,
-                    onChanged: (v) => setState(() => _acceptTerms = v!),
-                    activeColor: appPrimary,
-                    side: const BorderSide(color: Colors.white),
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
+                  SizedBox(
+                    height: 28,
+                    width: 28,
+                    child: Checkbox(
+                      value: _acceptTerms,
+                      onChanged: (v) => setState(() => _acceptTerms = v!),
+                      activeColor: appPrimary,
+                      side: const BorderSide(color: Colors.white, width: 1.5),
+                    ),
                   ),
                   Flexible(
                     child: RichText(
                       text: TextSpan(
-                        style: AppStyles.screenSubtitle,
+                        style: AppStyles.screenSubtitle.copyWith(fontSize: 16),
                         children: [
-                          const TextSpan(text: 'Acepto los '),
+                          TextSpan(text: 'Acepto los '),
                           WidgetSpan(
                             child: GestureDetector(
                               onTap: () => context.pushNamed('terms-screen'),
