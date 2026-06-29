@@ -18,13 +18,22 @@ dependencies:
   google_sign_in_all_platforms: ^2.0.3
   local_auth: ^3.0.1
   shared_preferences: ^2.5.5
+  
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
   assets:
     - lib/presentation/resources/images/Logo.png
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "lib/presentation/resources/images/Logo.png"
+
+  

@@ -6,6 +6,7 @@ import '../screens/auth/register_screen.dart';
 import '../screens/splash_screen.dart';
 import '../screens/terms_screen.dart';
 
+
 // Transición slide desde la derecha
 Widget _slideTransition(Animation<double> animation, Widget child) {
   return SlideTransition(
