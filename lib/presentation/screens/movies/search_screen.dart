@@ -44,11 +44,11 @@ class _SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
-  void _onQueryChanged() {
+ void _onQueryChanged() {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () {
       final q = _queryController.text.trim();
-      if (q.length >= 2) {
+      if (q.length >= 1) {
         _search(q);
       } else {
         setState(() {
@@ -59,15 +59,24 @@ class _SearchScreenState extends State<SearchScreen> {
     });
   }
 
-  Future<void> _search(String query) async {
+Future<void> _search(String query) async {
     setState(() => _isLoading = true);
     try {
       final uri = Uri.parse('$_baseUrl/search/movie?api_key=$_apiKey&language=$_lang&query=${Uri.encodeComponent(query)}');
       final res = await http.get(uri);
       final data = jsonDecode(res.body);
       if (!mounted) return;
+
+      final allResults = data['results'] ?? [];
+      final normalizedQuery = _normalize(query);
+
+      final filtered = allResults.where((m) {
+        final title = _normalize(m['title'] ?? '');
+        return title.startsWith(normalizedQuery);
+      }).toList();
+
       setState(() {
-        _results = data['results'] ?? [];
+        _results = filtered;
         _hasSearched = true;
         _isLoading = false;
       });
@@ -78,6 +87,18 @@ class _SearchScreenState extends State<SearchScreen> {
         _hasSearched = true;
       });
     }
+  }
+
+  String _normalize(String text) {
+    return text
+        .toLowerCase()
+        .trim()
+        .replaceAll('á', 'a')
+        .replaceAll('é', 'e')
+        .replaceAll('í', 'i')
+        .replaceAll('ó', 'o')
+        .replaceAll('ú', 'u')
+        .replaceAll('ñ', 'n');
   }
 
   @override
@@ -140,7 +161,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         children: [
                           Icon(Icons.movie_outlined, color: appTextDim, size: 48),
                           SizedBox(height: 12),
-                          Text('Escribe al menos 2 caracteres para buscar',
+                          Text('Escribe al menos 1 caracter para buscar',
                               style: TextStyle(color: appTextMuted, fontSize: 14)),
                         ],
                       ),
