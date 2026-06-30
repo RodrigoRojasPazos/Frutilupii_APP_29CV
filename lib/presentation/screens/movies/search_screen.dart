@@ -9,7 +9,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final _apiKey = dotenv.env['THE_MOVIEDB_KEY'] ?? '';
 const _baseUrl  = 'https://api.themoviedb.org/3';
-const _imageUrl = 'https://image.tmdb.org/t/p/w500';
+const _imageUrl = 'https://image.tmdb.org/t/p/w185';
 const _lang     = 'es-MX';
 
 class SearchScreen extends StatefulWidget {
@@ -44,11 +44,11 @@ class _SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
- void _onQueryChanged() {
+  void _onQueryChanged() {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () {
       final q = _queryController.text.trim();
-      if (q.length >= 1) {
+      if (q.isNotEmpty) {
         _search(q);
       } else {
         setState(() {
@@ -59,7 +59,7 @@ class _SearchScreenState extends State<SearchScreen> {
     });
   }
 
-Future<void> _search(String query) async {
+  Future<void> _search(String query) async {
     setState(() => _isLoading = true);
     try {
       final uri = Uri.parse('$_baseUrl/search/movie?api_key=$_apiKey&language=$_lang&query=${Uri.encodeComponent(query)}');
@@ -72,7 +72,7 @@ Future<void> _search(String query) async {
 
       final filtered = allResults.where((m) {
         final title = _normalize(m['title'] ?? '');
-        return title.startsWith(normalizedQuery);
+        return title.contains(normalizedQuery);
       }).toList();
 
       setState(() {
@@ -107,6 +107,7 @@ Future<void> _search(String query) async {
       backgroundColor: appBg,
       appBar: AppBar(
         backgroundColor: appBg,
+        iconTheme: const IconThemeData(color: Colors.white),
         title: SizedBox(
           height: 40,
           child: TextField(

@@ -7,7 +7,8 @@ import 'package:frutilupii/presentation/resources/styles/app_styles.dart';
 
 final _apiKey = dotenv.env['THE_MOVIEDB_KEY'] ?? '';
 const _baseUrl  = 'https://api.themoviedb.org/3';
-const _imageUrl = 'https://image.tmdb.org/t/p/w500';
+const _imageUrl = 'https://image.tmdb.org/t/p/w300';
+const _backdropUrl = 'https://image.tmdb.org/t/p/w780';
 const _lang     = 'es-MX';
 
 class MovieDetailScreen extends StatefulWidget {
@@ -56,7 +57,7 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final m = _details ?? widget.movie;
-    final backdrop = m['backdrop_path'] != null ? '$_imageUrl${m['backdrop_path']}' : null;
+    final backdrop = m['backdrop_path'] != null ? '$_backdropUrl${m['backdrop_path']}' : null;
     final poster = m['poster_path'] != null ? '$_imageUrl${m['poster_path']}' : null;
     final genres = (m['genres'] as List?)?.map((g) => g['name'] as String).toList() ?? [];
 
