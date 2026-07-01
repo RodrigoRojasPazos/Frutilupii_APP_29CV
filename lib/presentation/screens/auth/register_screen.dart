@@ -29,6 +29,73 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController        = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
+  String? _nombreError;
+  String? _apellidoError;
+  String? _correoError;
+  String? _passwordError;
+  String? _confirmPasswordError;
+
+  bool _nombreTouched          = false;
+  bool _apellidoTouched        = false;
+  bool _correoTouched          = false;
+  bool _passwordTouched        = false;
+  bool _confirmPasswordTouched = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nombreController.addListener(_onNombreChanged);
+    _apellidoController.addListener(_onApellidoChanged);
+    _correoController.addListener(_onCorreoChanged);
+    _passwordController.addListener(_onPasswordChanged);
+    _confirmPasswordController.addListener(_onConfirmPasswordChanged);
+  }
+
+  void _onNombreChanged() {
+    final err = _validarNombre(_nombreController.text);
+    if (_nombreTouched || _nombreController.text.isNotEmpty) {
+      _nombreTouched = true;
+      setState(() => _nombreError = err);
+    }
+  }
+
+  void _onApellidoChanged() {
+    final err = _validarApellido(_apellidoController.text);
+    if (_apellidoTouched || _apellidoController.text.isNotEmpty) {
+      _apellidoTouched = true;
+      setState(() => _apellidoError = err);
+    }
+  }
+
+  void _onCorreoChanged() {
+    final err = _validarCorreo(_correoController.text);
+    if (_correoTouched || _correoController.text.isNotEmpty) {
+      _correoTouched = true;
+      setState(() => _correoError = err);
+    }
+  }
+
+  void _onPasswordChanged() {
+    final err = _validarPassword(_passwordController.text);
+    if (_passwordTouched || _passwordController.text.isNotEmpty) {
+      _passwordTouched = true;
+      setState(() {
+        _passwordError = err;
+        if (_confirmPasswordTouched && _confirmPasswordController.text.isNotEmpty) {
+          _confirmPasswordError = _validarConfirmPassword(_confirmPasswordController.text);
+        }
+      });
+    }
+  }
+
+  void _onConfirmPasswordChanged() {
+    final err = _validarConfirmPassword(_confirmPasswordController.text);
+    if (_confirmPasswordTouched || _confirmPasswordController.text.isNotEmpty) {
+      _confirmPasswordTouched = true;
+      setState(() => _confirmPasswordError = err);
+    }
+  }
+
   @override
   void dispose() {
     _nombreController.dispose();
@@ -41,44 +108,111 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   String? _validarNombre(String v) {
     if (v.trim().isEmpty) return 'El nombre es obligatorio';
-    if (v.trim().length < 2) return 'El nombre debe tener al menos 2 caracteres';
-    if (!RegExp(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$').hasMatch(v.trim())) return 'El nombre solo puede contener letras';
+    if (!RegExp(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$').hasMatch(v.trim())) return 'Solo puede contener letras';
+    if (!RegExp(r'^[A-ZÁÉÍÓÚÑ]').hasMatch(v.trim())) return 'Debe empezar con mayúscula (ej: Rodrigo)';
+    if (v.trim().length < 2) return 'Debe tener al menos 2 caracteres';
     return null;
   }
 
   String? _validarApellido(String v) {
     if (v.trim().isEmpty) return 'El apellido es obligatorio';
-    if (v.trim().length < 2) return 'El apellido debe tener al menos 2 caracteres';
-    if (!RegExp(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$').hasMatch(v.trim())) return 'El apellido solo puede contener letras';
+    if (!RegExp(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$').hasMatch(v.trim())) return 'Solo puede contener letras';
+    if (!RegExp(r'^[A-ZÁÉÍÓÚÑ]').hasMatch(v.trim())) return 'Debe empezar con mayúscula (ej: Pérez)';
+    if (v.trim().length < 2) return 'Debe tener al menos 2 caracteres';
     return null;
   }
 
   String? _validarCorreo(String v) {
     if (v.trim().isEmpty) return 'El correo es obligatorio';
-    if (!RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$').hasMatch(v.trim())) return 'Ingresa un correo válido';
+    if (!RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$').hasMatch(v.trim())) return 'Ingresa un correo válido (ej: usuario@correo.com)';
     return null;
   }
+
+  bool get _passHasMinLength => _passwordController.text.length >= 8;
+  bool get _passHasUppercase => RegExp(r'(?=.*[A-ZÁÉÍÓÚÑ])').hasMatch(_passwordController.text);
+  bool get _passHasDigit     => RegExp(r'(?=.*[0-9])').hasMatch(_passwordController.text);
+  bool get _passNoSpaces    => !_passwordController.text.contains(' ');
 
   String? _validarPassword(String v) {
     if (v.isEmpty) return 'La contraseña es obligatoria';
-    if (v.length < 6) return 'La contraseña debe tener al menos 6 caracteres';
-    if (!RegExp(r'(?=.*[a-zA-Z])(?=.*[0-9])').hasMatch(v)) return 'La contraseña debe tener letras y números';
+    if (v.length < 8) return 'Debe tener al menos 8 caracteres';
+    if (!RegExp(r'(?=.*[A-ZÁÉÍÓÚÑ])').hasMatch(v)) return 'Debe contener al menos una mayúscula';
+    if (!RegExp(r'(?=.*[0-9])').hasMatch(v)) return 'Debe contener al menos un dígito';
+    if (v.contains(' ')) return 'No debe contener espacios';
     return null;
   }
 
+  String? _validarConfirmPassword(String v) {
+    if (v.isEmpty) return 'Confirma tu contraseña';
+    if (v != _passwordController.text) return 'Las contraseñas no coinciden';
+    return null;
+  }
+
+  Widget _buildPasswordChecklist() {
+    final hasText = _passwordController.text.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _checkItem('Mínimo 8 caracteres', hasText && _passHasMinLength),
+          _checkItem('Al menos una mayúscula', hasText && _passHasUppercase),
+          _checkItem('Al menos un número', hasText && _passHasDigit),
+          _checkItem('Sin espacios', hasText && _passNoSpaces),
+        ],
+      ),
+    );
+  }
+
+  Widget _checkItem(String text, bool met) {
+    final color = met ? const Color(0xFF4CAF50) : appTextDim;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.max,
+        children: [
+          Icon(
+            met ? Icons.check_circle : Icons.radio_button_unchecked,
+            size: 14,
+            color: color,
+          ),
+          const SizedBox(width: 6),
+          Text(text, style: TextStyle(color: color, fontSize: 11.5)),
+        ],
+      ),
+    );
+  }
+
   Future<void> _onCrearCuenta() async {
+    setState(() {
+      _nombreTouched = true;
+      _apellidoTouched = true;
+      _correoTouched = true;
+      _passwordTouched = true;
+      _confirmPasswordTouched = true;
+    });
+
     final nombreErr   = _validarNombre(_nombreController.text);
     final apellidoErr = _validarApellido(_apellidoController.text);
     final correoErr   = _validarCorreo(_correoController.text);
     final passErr     = _validarPassword(_passwordController.text);
+    final confirmErr  = _validarConfirmPassword(_confirmPasswordController.text);
 
-    if (nombreErr != null) { _showSnack(nombreErr); return; }
-    if (apellidoErr != null) { _showSnack(apellidoErr); return; }
-    if (correoErr != null) { _showSnack(correoErr); return; }
-    if (passErr != null) { _showSnack(passErr); return; }
-    if (!_acceptTerms) { _showSnack('Acepta los Términos y Condiciones'); return; }
-    if (_passwordController.text != _confirmPasswordController.text) {
-      _showSnack('Las contraseñas no coinciden'); return;
+    setState(() {
+      _nombreError = nombreErr;
+      _apellidoError = apellidoErr;
+      _correoError = correoErr;
+      _passwordError = passErr;
+      _confirmPasswordError = confirmErr;
+    });
+
+    if (nombreErr != null || apellidoErr != null || correoErr != null ||
+        passErr != null || confirmErr != null) {
+      return;
+    }
+    if (!_acceptTerms) {
+      _showSnack('Acepta los Términos y Condiciones');
+      return;
     }
 
     setState(() => _isLoading = true);
@@ -146,14 +280,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
               SizedBox(height: sp + 4),
 
               const AppLabel(text: 'Nombre'),
-              AppField(controller: _nombreController, hint: 'Tu nombre', icon: Icons.person_outline),
+              AppField(
+                controller: _nombreController,
+                hint: 'Tu nombre',
+                icon: Icons.person_outline,
+                errorText: _nombreTouched ? _nombreError : null,
+              ),
               SizedBox(height: sp),
               const AppLabel(text: 'Apellido'),
-              AppField(controller: _apellidoController, hint: 'Tu apellido', icon: Icons.person_outline),
+              AppField(
+                controller: _apellidoController,
+                hint: 'Tu apellido',
+                icon: Icons.person_outline,
+                errorText: _apellidoTouched ? _apellidoError : null,
+              ),
               SizedBox(height: sp),
               const AppLabel(text: 'Correo electrónico'),
-              AppField(controller: _correoController, hint: 'ejemplo@correo.com',
-                  icon: Icons.mail_outline, keyboardType: TextInputType.emailAddress),
+              AppField(
+                controller: _correoController,
+                hint: 'ejemplo@correo.com',
+                icon: Icons.mail_outline,
+                keyboardType: TextInputType.emailAddress,
+                errorText: _correoTouched ? _correoError : null,
+              ),
               SizedBox(height: sp),
               const AppLabel(text: 'Contraseña'),
               AppField(
@@ -166,7 +315,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       color: Colors.white, size: 20),
                   onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                 ),
+                errorText: _passwordTouched ? _passwordError : null,
               ),
+              _buildPasswordChecklist(),
               SizedBox(height: sp),
               const AppLabel(text: 'Confirmar contraseña'),
               AppField(
@@ -179,6 +330,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       color: Colors.white, size: 20),
                   onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
                 ),
+                errorText: _confirmPasswordTouched ? _confirmPasswordError : null,
               ),
               SizedBox(height: sp),
 
