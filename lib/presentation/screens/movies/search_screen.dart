@@ -9,7 +9,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final _apiKey = dotenv.env['THE_MOVIEDB_KEY'] ?? '';
 const _baseUrl  = 'https://api.themoviedb.org/3';
-const _imageUrl = 'https://image.tmdb.org/t/p/w500';
+const _imageUrl = 'https://image.tmdb.org/t/p/w185';
 const _lang     = 'es-MX';
 
 class SearchScreen extends StatefulWidget {
@@ -48,7 +48,7 @@ class _SearchScreenState extends State<SearchScreen> {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () {
       final q = _queryController.text.trim();
-      if (q.length >= 2) {
+      if (q.isNotEmpty) {
         _search(q);
       } else {
         setState(() {
@@ -66,8 +66,17 @@ class _SearchScreenState extends State<SearchScreen> {
       final res = await http.get(uri);
       final data = jsonDecode(res.body);
       if (!mounted) return;
+
+      final allResults = data['results'] ?? [];
+      final normalizedQuery = _normalize(query);
+
+      final filtered = allResults.where((m) {
+        final title = _normalize(m['title'] ?? '');
+        return title.contains(normalizedQuery);
+      }).toList();
+
       setState(() {
-        _results = data['results'] ?? [];
+        _results = filtered;
         _hasSearched = true;
         _isLoading = false;
       });
@@ -80,12 +89,25 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
+  String _normalize(String text) {
+    return text
+        .toLowerCase()
+        .trim()
+        .replaceAll('á', 'a')
+        .replaceAll('é', 'e')
+        .replaceAll('í', 'i')
+        .replaceAll('ó', 'o')
+        .replaceAll('ú', 'u')
+        .replaceAll('ñ', 'n');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: appBg,
       appBar: AppBar(
         backgroundColor: appBg,
+        iconTheme: const IconThemeData(color: Colors.white),
         title: SizedBox(
           height: 40,
           child: TextField(
@@ -140,7 +162,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         children: [
                           Icon(Icons.movie_outlined, color: appTextDim, size: 48),
                           SizedBox(height: 12),
-                          Text('Escribe al menos 2 caracteres para buscar',
+                          Text('Escribe al menos 1 caracter para buscar',
                               style: TextStyle(color: appTextMuted, fontSize: 14)),
                         ],
                       ),

@@ -46,7 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       final authenticated = await _localAuth.authenticate(
-        localizedReason: 'Usa tu huella para iniciar sesión en Frutilupii',
+        localizedReason: 'Usa tu huella para iniciar sesión en CineRank',
         options: const AuthenticationOptions(biometricOnly: true),
       );
 

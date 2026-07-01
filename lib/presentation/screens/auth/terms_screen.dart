@@ -27,7 +27,7 @@ class TermsScreen extends StatelessWidget {
                 style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             const Text(
-              'Al crear una cuenta en Frutilupii, aceptas cumplir con estos términos y condiciones. '
+              'Al crear una cuenta en CineRank, aceptas cumplir con estos términos y condiciones. '
               'Si no estás de acuerdo con alguna parte, no debes usar nuestros servicios.',
               style: TextStyle(color: appTextMuted, fontSize: 14, height: 1.5),
             ),
@@ -36,7 +36,7 @@ class TermsScreen extends StatelessWidget {
                 style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             const Text(
-              'Frutilupii es una aplicación de calificación y descubrimiento de películas. '
+              'CineRank es una aplicación de calificación y descubrimiento de películas. '
               'Los usuarios pueden explorar películas, leer reseñas, crear listas de favoritos y compartir sus opiniones.',
               style: TextStyle(color: appTextMuted, fontSize: 14, height: 1.5),
             ),

@@ -3,12 +3,12 @@ import 'package:frutilupii/presentation/resources/colors/color.dart';
 
 class CustomNavBar extends StatelessWidget {
   final int selectedIndex;
-  final ValueChanged<int> onItemTapped;
+  final ValueChanged<int> onTap;
 
   const CustomNavBar({
     super.key,
     required this.selectedIndex,
-    required this.onItemTapped,
+    required this.onTap,
   });
 
   static const _icons = [
@@ -43,7 +43,7 @@ class CustomNavBar extends StatelessWidget {
           children: List.generate(_icons.length, (i) {
             final isSelected = selectedIndex == i;
             return GestureDetector(
-              onTap: () => onItemTapped(i),
+              onTap: () => onTap(i),
               behavior: HitTestBehavior.opaque,
               child: SizedBox(
                 width: 72,

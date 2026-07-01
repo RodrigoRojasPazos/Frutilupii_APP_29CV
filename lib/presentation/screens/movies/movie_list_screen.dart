@@ -7,7 +7,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final _apiKey = dotenv.env['THE_MOVIEDB_KEY'] ?? '';
 const _baseUrl  = 'https://api.themoviedb.org/3';
-const _imageUrl = 'https://image.tmdb.org/t/p/w500';
+const _imageUrl = 'https://image.tmdb.org/t/p/w185';
 const _lang     = 'es-MX';
 
 class MovieListScreen extends StatefulWidget {

@@ -199,6 +199,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         children: [
                           const TextSpan(text: 'Acepto los '),
                           WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
                             child: GestureDetector(
                               onTap: () => context.pushNamed('terms-screen'),
                               child: const Text('Términos y Condiciones',

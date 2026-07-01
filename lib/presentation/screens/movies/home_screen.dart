@@ -13,7 +13,8 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final _apiKey = dotenv.env['THE_MOVIEDB_KEY'] ?? '';
 const _baseUrl  = 'https://api.themoviedb.org/3';
-const _imageUrl = 'https://image.tmdb.org/t/p/w500';
+const _imageUrl = 'https://image.tmdb.org/t/p/w185';
+const _backdropUrl = 'https://image.tmdb.org/t/p/w780';
 const _lang     = 'es-MX';
 
 class HomeScreen extends StatefulWidget {
@@ -32,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List _genres    = [];
   List _series    = [];
   bool _isLoading = true;
+  int  _selectedTab = 0;
 
   final List _reviews = [
     {
@@ -152,113 +154,152 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       backgroundColor: appBg,
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: appPrimary))
-          : SafeArea(
-              child: CustomScrollView(
-                slivers: [
-                  SliverAppBar(
-                    backgroundColor: appBg,
-                    floating: true,
-                    title: Row(
-                      children: [
-                        Image.asset('lib/presentation/resources/images/Logo.png', width: 32, height: 32),
-                        const SizedBox(width: 8),
-                        const Text('CineRank', style: AppStyles.appName),
-                      ],
-                    ),
-                    actions: [
-                      IconButton(
-                        icon: const Icon(Icons.search, color: Colors.white),
-                        onPressed: () => context.pushNamed('search-screen'),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.logout, color: Colors.white),
-                        onPressed: () => _showLogoutDialog(context),
-                      ),
-                    ],
-                  ),
+      body: SafeArea(
+        child: IndexedStack(
+          index: _selectedTab,
+          children: [
+            _isLoading
+                ? const Center(child: CircularProgressIndicator(color: appPrimary))
+                : _buildHomeTab(context, screenHeight),
+            const _PlaceholderTab(icon: Icons.bookmark_outline, message: 'Próximamente'),
+            const _PlaceholderTab(icon: Icons.favorite_outline, message: 'Próximamente'),
+            _ProfileTab(onLogout: () => _showLogoutDialog(context)),
+          ],
+        ),
+      ),
+      bottomNavigationBar: CustomNavBar(
+        selectedIndex: _selectedTab,
+        onTap: (i) => setState(() => _selectedTab = i),
+      ),
+    );
+  }
 
-                  SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (_trending.isNotEmpty) ...[
-                          _SectionHeader(title: 'Tendencias', onSeeAll: () {
-                            context.pushNamed(MovieListScreen.name, extra: {'title': 'Tendencias', 'endpoint': '/trending/movie/week'});
-                          }),
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            height: screenHeight * 0.45,
-                            child: _HeroCarousel(movies: _trending.take(5).toList()),
-                          ),
-                        ],
+  Widget _buildHomeTab(BuildContext context, double screenHeight) {
+    return CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            backgroundColor: appBg,
+            floating: true,
+            title: Row(
+              children: [
+                Image.asset('lib/presentation/resources/images/Logo.png', width: 32, height: 32),
+                const SizedBox(width: 8),
+                const Text('CineRank', style: AppStyles.appName),
+              ],
+            ),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.search, color: Colors.white),
+                onPressed: () => context.pushNamed('search-screen'),
+              ),
+            ],
+          ),
 
-                        const SizedBox(height: 24),
-                        if (_genres.isNotEmpty) ...[
-                          _SectionHeader(title: 'Categorías', onSeeAll: null),
-                          const SizedBox(height: 12),
-                          _CategoriesGrid(genres: _genres),
-                          const SizedBox(height: 24),
-                        ],
-
-                        _SectionHeader(title: 'Películas', onSeeAll: () {
-                          context.pushNamed(MovieListScreen.name, extra: {'title': 'Películas', 'endpoint': '/movie/top_rated'});
-                        }),
-                        const SizedBox(height: 12),
-                        _HorizontalMovieList(movies: _topRated.take(10).toList()),
-
-                        const SizedBox(height: 24),
-                        _SectionHeader(title: 'Próximos estrenos', onSeeAll: () {
-                          context.pushNamed(MovieListScreen.name, extra: {'title': 'Próximos estrenos', 'endpoint': '/movie/upcoming'});
-                        }),
-                        const SizedBox(height: 12),
-                        _HorizontalMovieList(movies: _upcoming.take(10).toList()),
-
-                        const SizedBox(height: 24),
-                        _SectionHeader(title: 'Populares', onSeeAll: () {
-                          context.pushNamed(MovieListScreen.name, extra: {'title': 'Populares', 'endpoint': '/movie/popular'});
-                        }),
-                        const SizedBox(height: 12),
-                        _HorizontalMovieList(movies: _popular.take(10).toList()),
-
-                        const SizedBox(height: 24),
-                        _SectionHeader(title: 'Destacados', onSeeAll: () {
-                          context.pushNamed(MovieListScreen.name, extra: {'title': 'Destacados', 'endpoint': '/movie/top_rated'});
-                        }),
-                        const SizedBox(height: 12),
-                        _TopProfilesList(movies: _topRated.take(5).toList()),
-                         const SizedBox(height: 24),
-                        _SectionHeader(title: 'Series', onSeeAll: () {
-                          context.pushNamed(MovieListScreen.name, extra: {'title': 'Series', 'endpoint': '/tv/popular'});
-                        }),
-                        const SizedBox(height: 12),
-                        _TopProfilesList(movies: _series.take(5).toList()),
-                        const SizedBox(height: 24),
-                        _SectionHeader(title: 'Comentarios', onSeeAll: () {}),
-                        const SizedBox(height: 12),
-                        _ReviewsList(items: _reviews.take(5).toList()),
-
-                        const SizedBox(height: 24),
-                      ],
-                    ),
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_trending.isNotEmpty) ...[
+                  _SectionHeader(title: 'Tendencias', onSeeAll: () {
+                    context.pushNamed(MovieListScreen.name, extra: {'title': 'Tendencias', 'endpoint': '/trending/movie/week'});
+                  }),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: screenHeight * 0.45,
+                    child: _HeroCarousel(movies: _trending.take(5).toList()),
                   ),
                 ],
-              ),
-            ),
 
-      bottomNavigationBar: CustomNavBar(
-        selectedIndex: 0,
-        onItemTapped: (index) {
-          switch (index) {
-            case 1:
-              context.goNamed('bookmarks_screen');
-            case 2:
-              context.goNamed('favorites_screen');
-            case 3:
-              context.goNamed('profile_screen');
-          }
-        },
+                const SizedBox(height: 24),
+                if (_genres.isNotEmpty) ...[
+                  _SectionHeader(title: 'Categorías', onSeeAll: null),
+                  const SizedBox(height: 12),
+                  _CategoriesGrid(genres: _genres),
+                  const SizedBox(height: 24),
+                ],
+
+                _SectionHeader(title: 'Películas', onSeeAll: () {
+                  context.pushNamed(MovieListScreen.name, extra: {'title': 'Películas', 'endpoint': '/movie/top_rated'});
+                }),
+                const SizedBox(height: 12),
+                _HorizontalMovieList(movies: _topRated.take(10).toList()),
+
+                const SizedBox(height: 24),
+                _SectionHeader(title: 'Próximos estrenos', onSeeAll: () {
+                  context.pushNamed(MovieListScreen.name, extra: {'title': 'Próximos estrenos', 'endpoint': '/movie/upcoming'});
+                }),
+                const SizedBox(height: 12),
+                _HorizontalMovieList(movies: _upcoming.take(10).toList()),
+
+                const SizedBox(height: 24),
+                _SectionHeader(title: 'Populares', onSeeAll: () {
+                  context.pushNamed(MovieListScreen.name, extra: {'title': 'Populares', 'endpoint': '/movie/popular'});
+                }),
+                const SizedBox(height: 12),
+                _HorizontalMovieList(movies: _popular.take(10).toList()),
+
+                const SizedBox(height: 24),
+                _SectionHeader(title: 'Destacados', onSeeAll: () {
+                  context.pushNamed(MovieListScreen.name, extra: {'title': 'Destacados', 'endpoint': '/movie/top_rated'});
+                }),
+                const SizedBox(height: 12),
+                _TopProfilesList(movies: _topRated.take(5).toList()),
+                const SizedBox(height: 24),
+                _SectionHeader(title: 'Series', onSeeAll: () {
+                  context.pushNamed(MovieListScreen.name, extra: {'title': 'Series', 'endpoint': '/tv/popular'});
+                }),
+                const SizedBox(height: 12),
+                _TopProfilesList(movies: _series.take(5).toList()),
+                const SizedBox(height: 24),
+                _SectionHeader(title: 'Comentarios', onSeeAll: () {}),
+                const SizedBox(height: 12),
+                _ReviewsList(items: _reviews.take(5).toList()),
+              ],
+            ),
+          ),
+        ],
+    );
+  }
+}
+
+class _PlaceholderTab extends StatelessWidget {
+  final IconData icon;
+  final String message;
+  const _PlaceholderTab({required this.icon, required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: appTextDim, size: 48),
+          const SizedBox(height: 12),
+          Text(message, style: const TextStyle(color: appTextMuted, fontSize: 14)),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileTab extends StatelessWidget {
+  final VoidCallback onLogout;
+  const _ProfileTab({required this.onLogout});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ElevatedButton.icon(
+        onPressed: onLogout,
+        icon: const Icon(Icons.logout),
+        label: const Text('Cerrar sesión'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: appInputBg,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
       ),
     );
   }
@@ -305,7 +346,7 @@ class _HeroCarouselState extends State<_HeroCarousel> {
             itemBuilder: (_, i) {
               final m = widget.movies[i];
               final poster = m['backdrop_path'] != null
-                  ? '$_imageUrl${m['backdrop_path']}'
+                  ? '$_backdropUrl${m['backdrop_path']}'
                   : null;
               return GestureDetector(
                 onTap: () => context.pushNamed('movie-detail', extra: m),
@@ -563,7 +604,7 @@ class _TopProfilesList extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(m['title'] ?? '', style: AppStyles.label,
+                      Text(m['title'] ?? m['name'] ?? '', style: AppStyles.label,
                           maxLines: 1, overflow: TextOverflow.ellipsis),
                       Row(children: [
                         const Icon(Icons.star, color: appPrimary, size: 12),
