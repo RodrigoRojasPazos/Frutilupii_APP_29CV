@@ -21,7 +21,7 @@ class ProfileScreen extends StatelessWidget {
       ),
       bottomNavigationBar: CustomNavBar(
         selectedIndex: 3,
-        onItemTapped: (index) {
+        onTap: (index) {
           switch (index) {
             case 0:
               context.goNamed('home_screen');

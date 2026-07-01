@@ -21,7 +21,7 @@ class FavoritesScreen extends StatelessWidget {
       ),
       bottomNavigationBar: CustomNavBar(
         selectedIndex: 2,
-        onItemTapped: (index) {
+        onTap: (index) {
           switch (index) {
             case 0:
               context.goNamed('home_screen');
