@@ -83,11 +83,27 @@ class AuthService {
     };
   }
 
+  Future<void> enableBiometric() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('biometric_enabled', true);
+  }
+
+  Future<bool> isBiometricEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('biometric_enabled') ?? false;
+  }
+
+  Future<void> disableBiometric() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('biometric_enabled');
+  }
+
   Future<void> signOut() async {
     await _googleSignIn.signOut();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('user_id');
     await prefs.remove('user_email');
     await prefs.remove('user_name');
+    await prefs.remove('biometric_enabled');
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:frutilupii/presentation/resources/colors/color.dart';
 import 'package:frutilupii/presentation/resources/styles/app_styles.dart';
 
@@ -11,6 +12,9 @@ class AppField extends StatelessWidget {
   final Widget? suffixIcon;
   final String? errorText;
   final bool showErrorText;
+  final FocusNode? focusNode;
+  final List<TextInputFormatter>? inputFormatters;
+  final TextCapitalization textCapitalization;
 
   const AppField({
     super.key,
@@ -22,6 +26,9 @@ class AppField extends StatelessWidget {
     this.suffixIcon,
     this.errorText,
     this.showErrorText = true,
+    this.focusNode,
+    this.inputFormatters,
+    this.textCapitalization = TextCapitalization.none,
   });
 
   @override
@@ -41,8 +48,11 @@ class AppField extends StatelessWidget {
           ),
           child: TextField(
             controller: controller,
+            focusNode: focusNode,
             obscureText: obscure,
             keyboardType: keyboardType,
+            inputFormatters: inputFormatters,
+            textCapitalization: textCapitalization,
             style: AppStyles.fieldText,
             textAlignVertical: TextAlignVertical.center,
             decoration: InputDecoration(

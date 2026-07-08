@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:frutilupii/presentation/resources/colors/color.dart';
 import 'package:frutilupii/presentation/screens/auth/login_screen.dart';
+import 'package:frutilupii/presentation/screens/movies/home_screen.dart';
+import 'package:frutilupii/services/auth_service.dart';
 
 class SplashScreen extends StatefulWidget {
   static const name = 'splash-screen';
@@ -37,7 +39,18 @@ class _SplashScreenState extends State<SplashScreen>
     _controller.forward();
 
     // Navegar al login después de 2 segundos
-    Future.delayed(const Duration(seconds: 2), () {
+    Future.delayed(const Duration(seconds: 2), () async {
+      if (!mounted) return;
+
+      final authService = AuthService();
+      final hasBiometric = await authService.isBiometricEnabled();
+      final user = await authService.getCurrentUser();
+
+      if (hasBiometric && user != null && mounted) {
+        context.goNamed(HomeScreen.name);
+        return;
+      }
+
       if (mounted) context.goNamed(LoginScreen.name);
     });
   }

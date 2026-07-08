@@ -1,14 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:frutilupii/presentation/resources/colors/color.dart';
 import 'package:frutilupii/presentation/resources/styles/app_styles.dart';
+import 'package:frutilupii/presentation/screens/bookmarks/bookmarks_screen.dart';
 import 'package:frutilupii/presentation/screens/movies/movie_list_screen.dart';
 import 'package:frutilupii/presentation/screens/auth/login_screen.dart';
 import 'package:frutilupii/presentation/widgets/custom_navbar.dart';
+import 'package:frutilupii/presentation/widgets/offline_state_view.dart';
 import 'package:frutilupii/services/auth_service.dart';
+import 'package:frutilupii/services/database_service.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final _apiKey = dotenv.env['THE_MOVIEDB_KEY'] ?? '';
@@ -33,7 +37,12 @@ class _HomeScreenState extends State<HomeScreen> {
   List _genres    = [];
   List _series    = [];
   bool _isLoading = true;
+  bool _isOffline = false;
+  String _offlineMessage =
+      'No podemos cargar las últimas reseñas de películas sin internet. ¡Lo sentimos mucho!';
   int  _selectedTab = 0;
+  int  _bookmarksKey = 0;
+  int  _favoritesKey = 0;
 
   final List _reviews = [
     {
@@ -88,13 +97,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadData() async {
     try {
+      if (mounted) {
+        setState(() {
+          _isLoading = true;
+          _isOffline = false;
+        });
+      }
+
+      final rng = Random();
       final results = await Future.wait([
-        _fetch('/trending/movie/week'),
-        _fetch('/movie/top_rated'),
-        _fetch('/movie/popular'),
-        _fetch('/movie/upcoming'),
+        _fetch('/trending/movie/week', page: rng.nextInt(5) + 1),
+        _fetch('/movie/top_rated', page: rng.nextInt(20) + 1),
+        _fetch('/movie/popular', page: rng.nextInt(20) + 1),
+        _fetch('/movie/upcoming', page: rng.nextInt(5) + 1),
         _fetch('/genre/movie/list'),
-        _fetch('/tv/popular'),
+        _fetch('/tv/popular', page: rng.nextInt(10) + 1),
       ]);
 
       setState(() {
@@ -105,12 +122,40 @@ class _HomeScreenState extends State<HomeScreen> {
         _genres    = results[4]['genres'] ?? [];
         _series    = results[5]['results'] ?? [];
         _isLoading = false;
+        _isOffline = false;
       });
     } catch (e) {
       debugPrint('Error en _loadData: $e');
-      setState(() => _isLoading = false);
+      final errorStatusCode = e is _ApiHttpException ? e.statusCode : null;
+      final message = errorStatusCode == 404
+          ? 'No encontramos el contenido que estás buscando. Revisa la ruta o vuelve a intentar.'
+          : errorStatusCode == 500
+              ? 'El servidor tuvo un problema al responder. Intenta nuevamente en unos minutos.'
+              : _isNetworkError(e)
+                  ? 'No podemos cargar las últimas reseñas de películas sin internet. ¡Lo sentimos mucho!'
+                  : 'No pudimos cargar el contenido en este momento. Intenta nuevamente.';
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _isOffline = true;
+          _offlineStatusCode = errorStatusCode;
+          _offlineMessage = message;
+        });
+      }
     }
   }
+
+  bool _isNetworkError(Object error) {
+    final text = error.toString().toLowerCase();
+    return text.contains('socketexception') ||
+        text.contains('clientexception') ||
+        text.contains('failed host lookup') ||
+        text.contains('failed to fetch') ||
+        text.contains('network is unreachable') ||
+        text.contains('connection refused');
+  }
+
+  int? _offlineStatusCode;
 
   void _showLogoutDialog(BuildContext context) {
     showDialog(
@@ -139,11 +184,14 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<Map> _fetch(String endpoint) async {
-    final uri = Uri.parse('$_baseUrl$endpoint?api_key=$_apiKey&language=$_lang');
+  Future<Map> _fetch(String endpoint, {int? page}) async {
+    var url = '$_baseUrl$endpoint?api_key=$_apiKey&language=$_lang';
+    if (page != null) url += '&page=$page';
+    final uri = Uri.parse(url);
     final res = await http.get(uri);
     if (res.statusCode != 200) {
       debugPrint('HTTP ${res.statusCode} para $endpoint: ${res.body}');
+      throw _ApiHttpException(res.statusCode, endpoint, res.body);
     }
     return jsonDecode(res.body);
   }
@@ -151,6 +199,18 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
+
+    if (_isOffline) {
+      return Scaffold(
+        backgroundColor: appBg,
+        body: OfflineStateView(
+          statusCode: _offlineStatusCode,
+          message: _offlineMessage,
+          onRetry: _loadData,
+          onSavedReviews: () => context.goNamed(BookmarksScreen.name),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: appBg,
@@ -161,15 +221,19 @@ class _HomeScreenState extends State<HomeScreen> {
             _isLoading
                 ? const Center(child: CircularProgressIndicator(color: appPrimary))
                 : _buildHomeTab(context, screenHeight),
-            const _PlaceholderTab(icon: Icons.bookmark_outline, message: 'Próximamente'),
-            const _PlaceholderTab(icon: Icons.favorite_outline, message: 'Próximamente'),
+            _BookmarksTab(key: ValueKey('bm$_bookmarksKey')),
+            _FavoritesTab(key: ValueKey('fav$_favoritesKey')),
             _ProfileTab(onLogout: () => _showLogoutDialog(context)),
           ],
         ),
       ),
       bottomNavigationBar: CustomNavBar(
         selectedIndex: _selectedTab,
-        onTap: (i) => setState(() => _selectedTab = i),
+        onTap: (i) => setState(() {
+          _selectedTab = i;
+          if (i == 1) _bookmarksKey++;
+          if (i == 2) _favoritesKey++;
+        }),
       ),
     );
   }
@@ -262,22 +326,135 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _PlaceholderTab extends StatelessWidget {
-  final IconData icon;
-  final String message;
-  const _PlaceholderTab({required this.icon, required this.message});
+class _ApiHttpException implements Exception {
+  final int statusCode;
+  final String endpoint;
+  final String body;
+
+  const _ApiHttpException(this.statusCode, this.endpoint, this.body);
+
+  @override
+  String toString() => 'HTTP $statusCode para $endpoint: $body';
+}
+
+class _BookmarksTab extends StatefulWidget {
+  const _BookmarksTab({super.key});
+  @override
+  State<_BookmarksTab> createState() => _BookmarksTabState();
+}
+
+class _BookmarksTabState extends State<_BookmarksTab> {
+  List _movies = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final user = await AuthService().getCurrentUser();
+    if (user == null) { if (mounted) setState(() => _isLoading = false); return; }
+    final uid = int.tryParse(user['id'].toString()) ?? 0;
+    if (uid == 0) { if (mounted) setState(() => _isLoading = false); return; }
+    final movies = await DatabaseService().getBookmarks(uid);
+    if (mounted) setState(() { _movies = movies; _isLoading = false; });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: appTextDim, size: 48),
-          const SizedBox(height: 12),
-          Text(message, style: const TextStyle(color: appTextMuted, fontSize: 14)),
-        ],
+    if (_isLoading) return const Center(child: CircularProgressIndicator(color: appPrimary));
+    if (_movies.isEmpty) return const Center(child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.bookmark_outline, color: appTextDim, size: 48),
+        SizedBox(height: 12),
+        Text('No tienes películas guardadas', style: TextStyle(color: appTextMuted, fontSize: 14)),
+      ],
+    ));
+    return GridView.builder(
+      padding: const EdgeInsets.all(16),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3, childAspectRatio: 0.6, crossAxisSpacing: 10, mainAxisSpacing: 10,
       ),
+      itemCount: _movies.length,
+      itemBuilder: (_, i) {
+        final m = _movies[i];
+        final poster = m['poster_path'] != null ? '$_imageUrl${m['poster_path']}' : null;
+        return GestureDetector(
+          onTap: () => context.pushNamed('movie-detail', extra: m),
+          child: Column(children: [
+            Expanded(child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: poster != null ? Image.network(poster, fit: BoxFit.cover, width: double.infinity) : Container(color: appInputBg),
+            )),
+            const SizedBox(height: 4),
+            Text(m['title'] ?? '', style: AppStyles.smallMuted, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+class _FavoritesTab extends StatefulWidget {
+  const _FavoritesTab({super.key});
+  @override
+  State<_FavoritesTab> createState() => _FavoritesTabState();
+}
+
+class _FavoritesTabState extends State<_FavoritesTab> {
+  List _movies = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final user = await AuthService().getCurrentUser();
+    if (user == null) { if (mounted) setState(() => _isLoading = false); return; }
+    final uid = int.tryParse(user['id'].toString()) ?? 0;
+    if (uid == 0) { if (mounted) setState(() => _isLoading = false); return; }
+    final movies = await DatabaseService().getFavorites(uid);
+    if (mounted) setState(() { _movies = movies; _isLoading = false; });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) return const Center(child: CircularProgressIndicator(color: appPrimary));
+    if (_movies.isEmpty) return const Center(child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.favorite_outline, color: appTextDim, size: 48),
+        SizedBox(height: 12),
+        Text('No tienes favoritos aún', style: TextStyle(color: appTextMuted, fontSize: 14)),
+      ],
+    ));
+    return GridView.builder(
+      padding: const EdgeInsets.all(16),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3, childAspectRatio: 0.6, crossAxisSpacing: 10, mainAxisSpacing: 10,
+      ),
+      itemCount: _movies.length,
+      itemBuilder: (_, i) {
+        final m = _movies[i];
+        final poster = m['poster_path'] != null ? '$_imageUrl${m['poster_path']}' : null;
+        return GestureDetector(
+          onTap: () => context.pushNamed('movie-detail', extra: m),
+          child: Column(children: [
+            Expanded(child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: poster != null ? Image.network(poster, fit: BoxFit.cover, width: double.infinity) : Container(color: appInputBg),
+            )),
+            const SizedBox(height: 4),
+            Text(m['title'] ?? '', style: AppStyles.smallMuted, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
+          ]),
+        );
+      },
     );
   }
 }
@@ -349,6 +526,7 @@ class _HeroCarouselState extends State<_HeroCarousel> {
                   ? '$_backdropUrl${m['backdrop_path']}'
                   : null;
               return GestureDetector(
+                key: ValueKey('hero_${m['id']}'),
                 onTap: () => context.pushNamed('movie-detail', extra: m),
                 child: Stack(
                   fit: StackFit.expand,
@@ -463,27 +641,31 @@ class _HorizontalMovieList extends StatelessWidget {
         itemBuilder: (_, i) {
           final m = movies[i];
           final poster = m['poster_path'] != null ? '$_imageUrl${m['poster_path']}' : null;
-          return Container(
-            width: 120,
-            margin: const EdgeInsets.only(right: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: poster != null
-                      ? Image.network(poster, height: 150, width: 120, fit: BoxFit.cover)
-                      : Container(height: 150, color: appInputBg),
-                ),
-                const SizedBox(height: 4),
-                Text(m['title'] ?? '', style: AppStyles.label,
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
-                Row(children: [
-                  const Icon(Icons.star, color: appPrimary, size: 12),
-                  const SizedBox(width: 2),
-                  Text((m['vote_average'] ?? 0).toStringAsFixed(1), style: AppStyles.smallMuted),
-                ]),
-              ],
+          return GestureDetector(
+            key: ValueKey('hlist_${m['id']}'),
+            onTap: () => context.pushNamed('movie-detail', extra: m),
+            child: Container(
+              width: 120,
+              margin: const EdgeInsets.only(right: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: poster != null
+                        ? Image.network(poster, height: 150, width: 120, fit: BoxFit.cover)
+                        : Container(height: 150, color: appInputBg),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(m['title'] ?? '', style: AppStyles.label,
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Row(children: [
+                    const Icon(Icons.star, color: appPrimary, size: 12),
+                    const SizedBox(width: 2),
+                    Text((m['vote_average'] ?? 0).toStringAsFixed(1), style: AppStyles.smallMuted),
+                  ]),
+                ],
+              ),
             ),
           );
         },
@@ -576,45 +758,49 @@ class _TopProfilesList extends StatelessWidget {
         itemBuilder: (_, i) {
           final m = movies[i];
           final poster = m['poster_path'] != null ? '$_imageUrl${m['poster_path']}' : null;
-          return Container(
-            width: 140,
-            margin: const EdgeInsets.only(right: 12),
-            decoration: BoxDecoration(color: appInputBg, borderRadius: BorderRadius.circular(12)),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: poster != null
-                      ? Image.network(poster, fit: BoxFit.cover)
-                      : Container(color: appBg),
-                ),
-                Container(
-                  decoration: BoxDecoration(
+          return GestureDetector(
+            key: ValueKey('top_${m['id']}'),
+            onTap: () => context.pushNamed('movie-detail', extra: m),
+            child: Container(
+              width: 140,
+              margin: const EdgeInsets.only(right: 12),
+              decoration: BoxDecoration(color: appInputBg, borderRadius: BorderRadius.circular(12)),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, appBg.withValues(alpha: 0.9)],
+                    child: poster != null
+                        ? Image.network(poster, fit: BoxFit.cover)
+                        : Container(color: appBg),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, appBg.withValues(alpha: 0.9)],
+                      ),
                     ),
                   ),
-                ),
-                Positioned(
-                  bottom: 8, left: 8, right: 8,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(m['title'] ?? m['name'] ?? '', style: AppStyles.label,
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Row(children: [
-                        const Icon(Icons.star, color: appPrimary, size: 12),
-                        const SizedBox(width: 2),
-                        Text((m['vote_average'] ?? 0).toStringAsFixed(1), style: AppStyles.smallMuted),
-                      ]),
-                    ],
+                  Positioned(
+                    bottom: 8, left: 8, right: 8,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(m['title'] ?? m['name'] ?? '', style: AppStyles.label,
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Row(children: [
+                          const Icon(Icons.star, color: appPrimary, size: 12),
+                          const SizedBox(width: 2),
+                          Text((m['vote_average'] ?? 0).toStringAsFixed(1), style: AppStyles.smallMuted),
+                        ]),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },

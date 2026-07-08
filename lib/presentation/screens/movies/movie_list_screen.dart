@@ -1,8 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:frutilupii/presentation/resources/colors/color.dart';
 import 'package:frutilupii/presentation/resources/styles/app_styles.dart';
+import 'package:frutilupii/presentation/widgets/animated_favorite_button.dart';
+import 'package:frutilupii/services/auth_service.dart';
+import 'package:frutilupii/services/database_service.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final _apiKey = dotenv.env['THE_MOVIEDB_KEY'] ?? '';
@@ -73,19 +77,7 @@ class _MovieListScreenState extends State<MovieListScreen> {
                 childAspectRatio: 0.6,
               ),
               itemCount: _movies.length,
-              itemBuilder: (_, i) {
-                final m = _movies[i];
-                final poster = m['poster_path'] != null ? '$_imageUrl${m['poster_path']}' : null;
-                return GestureDetector(
-                  onTap: () {},
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: poster != null
-                        ? Image.network(poster, fit: BoxFit.cover)
-                        : Container(color: appInputBg),
-                  ),
-                );
-              },
+              itemBuilder: (_, i) => _MovieGridCard(movie: _movies[i]),
             ),
     );
   }
@@ -155,20 +147,99 @@ class _CategoryMoviesScreenState extends State<CategoryMoviesScreen> {
                 childAspectRatio: 0.6,
               ),
               itemCount: _movies.length,
-              itemBuilder: (_, i) {
-                final m = _movies[i];
-                final poster = m['poster_path'] != null ? '$_imageUrl${m['poster_path']}' : null;
-                return GestureDetector(
-                  onTap: () {},
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: poster != null
-                        ? Image.network(poster, fit: BoxFit.cover)
-                        : Container(color: appInputBg),
-                  ),
-                );
-              },
+              itemBuilder: (_, i) => _MovieGridCard(movie: _movies[i]),
             ),
+    );
+  }
+}
+
+class _MovieGridCard extends StatefulWidget {
+  final Map movie;
+  const _MovieGridCard({required this.movie});
+
+  @override
+  State<_MovieGridCard> createState() => _MovieGridCardState();
+}
+
+class _MovieGridCardState extends State<_MovieGridCard> {
+  bool _isFavorite = false;
+  int? _userId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFavoriteStatus();
+  }
+
+  Future<void> _loadFavoriteStatus() async {
+    final user = await AuthService().getCurrentUser();
+    if (user == null) return;
+    final uid = int.tryParse(user['id'].toString()) ?? 0;
+    if (uid == 0) return;
+    _userId = uid;
+    final fav = await DatabaseService().isFavorite(widget.movie['id'], uid);
+    if (mounted) setState(() => _isFavorite = fav);
+  }
+
+  Future<void> _toggleFav() async {
+    if (_userId == null || _userId! <= 0) return;
+    final db = DatabaseService();
+    await db.toggleFavorite(widget.movie['id'], _userId!, movieData: widget.movie);
+    final now = await db.isFavorite(widget.movie['id'], _userId!);
+    if (mounted) {
+      setState(() => _isFavorite = now);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(children: [
+            Icon(now ? Icons.favorite : Icons.check_circle, color: Colors.white, size: 18),
+            const SizedBox(width: 8),
+            Text(now ? 'Añadido a favoritos' : 'Eliminado de favoritos'),
+          ]),
+          backgroundColor: appInputBg,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.movie;
+    final poster = m['poster_path'] != null ? '$_imageUrl${m['poster_path']}' : null;
+    return GestureDetector(
+      onTap: () => context.pushNamed('movie-detail', extra: m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: poster != null
+                      ? Image.network(poster, fit: BoxFit.cover, width: double.infinity)
+                      : Container(color: appInputBg, child: const Center(child: Icon(Icons.movie, color: appTextDim))),
+                ),
+                Positioned(
+                  top: 4,
+                  right: 4,
+                  child: AnimatedFavoriteButton(
+                    isFavorite: _isFavorite,
+                    onChanged: (_) => _toggleFav(),
+                    size: 22,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(m['title'] ?? m['name'] ?? '', style: AppStyles.smallMuted,
+              maxLines: 1, overflow: TextOverflow.ellipsis),
+        ],
+      ),
     );
   }
 }

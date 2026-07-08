@@ -41,7 +41,7 @@ class TermsScreen extends StatelessWidget {
               const SizedBox(height: 8),
               const Text(
                 'Al crear una cuenta en Cine Rank, aceptas cumplir con estos términos y condiciones. '
-                'Si no estás de acuerdo, no debes usar la aplicación. proyecto escolar',
+                'Si no estás de acuerdo, no debes usar la aplicación.',
                 style: AppStyles.screenSubtitle,
               ),
               const SizedBox(height: 24),
@@ -56,7 +56,7 @@ class TermsScreen extends StatelessWidget {
               const SizedBox(height: 8),
               const Text(
                 'Eres responsable de mantener la confidencialidad de tu contraseña y de todas las actividades '
-                'que ocurran bajo tu cuenta. Debes notificarnos inmediatamente sobre cualquier uso no autorizado. proyecto escolar',
+                'que ocurran bajo tu cuenta. Debes notificarnos inmediatamente sobre cualquier uso no autorizado.',
                 style: AppStyles.screenSubtitle,
               ),
               const SizedBox(height: 24),
@@ -71,7 +71,7 @@ class TermsScreen extends StatelessWidget {
               const SizedBox(height: 8),
               const Text(
                 'Respetamos tu privacidad. Los datos que proporciones serán utilizados únicamente para '
-                'mejorar tu experiencia en la plataforma y no serán compartidos con terceros sin tu consentimiento. proyecto escolar',
+                'mejorar tu experiencia en la plataforma y no serán compartidos con terceros sin tu consentimiento.',
                 style: AppStyles.screenSubtitle,
               ),
               const SizedBox(height: 24),
@@ -86,7 +86,7 @@ class TermsScreen extends StatelessWidget {
               const SizedBox(height: 8),
               const Text(
                 'Cine Rank no se hace responsable por daños directos o indirectos derivados del uso '
-                'de la aplicación. El servicio se proporciona "tal cual" sin garantías de ningún tipo. proyecto escolar',
+                'de la aplicación. El servicio se proporciona "tal cual" sin garantías de ningún tipo.',
                 style: AppStyles.screenSubtitle,
               ),
               const SizedBox(height: 24),
@@ -101,30 +101,50 @@ class TermsScreen extends StatelessWidget {
               const SizedBox(height: 8),
               const Text(
                 'Nos reservamos el derecho de modificar estos términos en cualquier momento. '
-                'Los cambios serán notificados a través de la aplicación. proyecto escolar',
+                'Los cambios serán notificados a través de la aplicación.',
                 style: AppStyles.screenSubtitle,
               ),
               const SizedBox(height: 32),
               const Center(
                 child: Text(
-                  'Es un proyecto escolar',
-                  style: TextStyle(color: Color.fromARGB(255, 234, 185, 4), fontSize: 24, fontStyle: FontStyle.italic),
+                  'Este es un proyecto escolar con fines educativos',
+                  style: TextStyle(color: Color.fromARGB(255, 249, 249, 249), fontSize: 14, fontStyle: FontStyle.italic),
                 ),
               ),
-              const SizedBox(height: 16),
-              Center(
+              const SizedBox(height: 32),
+              SizedBox(
+                width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () => context.pop(),
+                  onPressed: () => context.pop(true),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: appPrimary,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 14),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   child: const Text(
-                    'Cerrar',
+                    'Aceptar Términos y Condiciones',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () => context.pop(false),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: Colors.white38),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text(
+                    'Rechazar',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                   ),
                 ),

@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:frutilupii/presentation/resources/colors/color.dart';
 import 'package:frutilupii/presentation/resources/styles/app_styles.dart';
@@ -28,6 +29,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _correoController          = TextEditingController();
   final _passwordController        = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _passwordFocusNode         = FocusNode();
 
   String? _nombreError;
   String? _apellidoError;
@@ -40,6 +42,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _correoTouched          = false;
   bool _passwordTouched        = false;
   bool _confirmPasswordTouched = false;
+  bool _passwordFocused        = false;
+
+  static final _nameFormatters = <TextInputFormatter>[
+    _LetterOnlyFormatter(),
+  ];
 
   @override
   void initState() {
@@ -49,6 +56,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _correoController.addListener(_onCorreoChanged);
     _passwordController.addListener(_onPasswordChanged);
     _confirmPasswordController.addListener(_onConfirmPasswordChanged);
+    _passwordFocusNode.addListener(_onPasswordFocusChanged);
   }
 
   void _onNombreChanged() {
@@ -96,6 +104,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  void _onPasswordFocusChanged() {
+    setState(() => _passwordFocused = _passwordFocusNode.hasFocus);
+  }
+
   @override
   void dispose() {
     _nombreController.dispose();
@@ -103,6 +115,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _correoController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _passwordFocusNode.dispose();
     super.dispose();
   }
 
@@ -123,8 +136,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   String? _validarCorreo(String v) {
-    if (v.trim().isEmpty) return 'El correo es obligatorio';
-    if (!RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$').hasMatch(v.trim())) return 'Ingresa un correo válido (ej: usuario@correo.com)';
+    final trimmed = v.trim();
+    if (trimmed.isEmpty) return 'El correo es obligatorio';
+    if (trimmed.contains(' ')) return 'El correo no debe contener espacios';
+    if (trimmed.contains('..')) return 'El correo no debe contener puntos consecutivos';
+
+    final parts = trimmed.split('@');
+    if (parts.length != 2) return 'Ingresa un correo válido (ej: usuario@correo.com)';
+
+    final local = parts[0];
+    final domain = parts[1];
+
+    if (local.isEmpty || domain.isEmpty) return 'Ingresa un correo válido';
+    if (local.length > 64) return 'El correo es demasiado largo';
+
+    final domainLabels = domain.split('.');
+    if (domainLabels.length != 2) return 'Ingresa un correo válido (ej: usuario@correo.com)';
+
+    for (final label in domainLabels) {
+      if (label.isEmpty || label.startsWith('-') || label.endsWith('-')) {
+        return 'El dominio del correo no es válido';
+      }
+    }
+
+    final tld = domainLabels.last;
+    if (tld.length < 2 || tld.length > 6) return 'Ingresa un correo válido (ej: usuario@correo.com)';
+    if (!RegExp(r'^[a-zA-Z]+$').hasMatch(tld)) return 'Ingresa un correo válido (ej: usuario@correo.com)';
+
+    if (!RegExp(r'^[a-zA-Z0-9._%+-]+$').hasMatch(local)) return 'El correo contiene caracteres no válidos';
+
     return null;
   }
 
@@ -285,6 +325,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 hint: 'Tu nombre',
                 icon: Icons.person_outline,
                 errorText: _nombreTouched ? _nombreError : null,
+                inputFormatters: _nameFormatters,
+                textCapitalization: TextCapitalization.words,
               ),
               SizedBox(height: sp),
               const AppLabel(text: 'Apellido'),
@@ -293,6 +335,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 hint: 'Tu apellido',
                 icon: Icons.person_outline,
                 errorText: _apellidoTouched ? _apellidoError : null,
+                inputFormatters: _nameFormatters,
+                textCapitalization: TextCapitalization.words,
               ),
               SizedBox(height: sp),
               const AppLabel(text: 'Correo electrónico'),
@@ -307,6 +351,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const AppLabel(text: 'Contraseña'),
               AppField(
                 controller: _passwordController,
+                focusNode: _passwordFocusNode,
                 hint: '••••••••••',
                 icon: Icons.lock_outline,
                 obscure: _obscurePassword,
@@ -317,7 +362,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 errorText: _passwordTouched ? _passwordError : null,
               ),
-              _buildPasswordChecklist(),
+              if (_passwordFocused) _buildPasswordChecklist(),
               SizedBox(height: sp),
               const AppLabel(text: 'Confirmar contraseña'),
               AppField(
@@ -353,7 +398,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
                             child: GestureDetector(
-                              onTap: () => context.pushNamed('terms-screen'),
+                              onTap: () async {
+                                final accepted = await context.pushNamed<bool>('terms-screen');
+                                if (!mounted) return;
+                                setState(() => _acceptTerms = accepted == true);
+                              },
                               child: const Text('Términos y Condiciones',
                                   style: AppStyles.link),
                             ),
@@ -410,6 +459,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _LetterOnlyFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final filtered = newValue.text.replaceAll(RegExp(r'[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]'), '');
+    final words = filtered.split(' ');
+    final capitalized = words.map((w) {
+      if (w.isEmpty) return w;
+      return w[0].toUpperCase() + w.substring(1).toLowerCase();
+    }).join(' ');
+    if (capitalized == newValue.text) return newValue;
+    return newValue.copyWith(
+      text: capitalized,
+      selection: TextSelection.collapsed(offset: capitalized.length),
     );
   }
 }

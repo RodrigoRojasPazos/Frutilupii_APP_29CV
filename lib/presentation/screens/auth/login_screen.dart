@@ -34,6 +34,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _loginWithBiometrics() async {
     try {
+      final user = await AuthService().getCurrentUser();
+      if (user == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Primero inicia sesión con tu correo')),
+        );
+        return;
+      }
+
       final canCheck         = await _localAuth.canCheckBiometrics;
       final isDeviceSupported = await _localAuth.isDeviceSupported();
 
@@ -51,6 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       if (authenticated && mounted) {
+        await AuthService().enableBiometric();
         context.goNamed(HomeScreen.name);
       }
     } catch (e) {
