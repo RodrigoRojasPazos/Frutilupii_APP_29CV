@@ -16,8 +16,18 @@ class ProfileScreen extends StatelessWidget {
         backgroundColor: appBg,
         title: const Text('CineRank', style: AppStyles.appName),
       ),
-      body: const Center(
-        child: Text('Perfil', style: AppStyles.screenTitle),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Perfil', style: AppStyles.screenTitle),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () => context.go('/cambiar-contrasena'),
+              child: const Text('Cambiar Contraseña'),
+            ),
+          ],
+        ),
       ),
       bottomNavigationBar: CustomNavBar(
         selectedIndex: 3,

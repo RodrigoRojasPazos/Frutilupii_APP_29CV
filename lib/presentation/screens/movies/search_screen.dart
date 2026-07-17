@@ -8,9 +8,9 @@ import 'package:frutilupii/presentation/resources/styles/app_styles.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final _apiKey = dotenv.env['THE_MOVIEDB_KEY'] ?? '';
-const _baseUrl  = 'https://api.themoviedb.org/3';
+const _baseUrl = 'https://api.themoviedb.org/3';
 const _imageUrl = 'https://image.tmdb.org/t/p/w185';
-const _lang     = 'es-MX';
+const _lang = 'es-MX';
 
 class SearchScreen extends StatefulWidget {
   static const name = 'search-screen';
@@ -62,7 +62,9 @@ class _SearchScreenState extends State<SearchScreen> {
   Future<void> _search(String query) async {
     setState(() => _isLoading = true);
     try {
-      final uri = Uri.parse('$_baseUrl/search/movie?api_key=$_apiKey&language=$_lang&query=${Uri.encodeComponent(query)}');
+      final uri = Uri.parse(
+        '$_baseUrl/search/movie?api_key=$_apiKey&language=$_lang&query=${Uri.encodeComponent(query)}',
+      );
       final res = await http.get(uri);
       final data = jsonDecode(res.body);
       if (!mounted) return;
@@ -87,6 +89,12 @@ class _SearchScreenState extends State<SearchScreen> {
         _hasSearched = true;
       });
     }
+  }
+
+  Future<void> _refreshSearch() async {
+    final q = _queryController.text.trim();
+    if (q.isEmpty) return;
+    await _search(q);
   }
 
   String _normalize(String text) {
@@ -120,7 +128,11 @@ class _SearchScreenState extends State<SearchScreen> {
               prefixIcon: const Icon(Icons.search, color: appTextDim, size: 20),
               suffixIcon: _queryController.text.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear, color: appTextDim, size: 18),
+                      icon: const Icon(
+                        Icons.clear,
+                        color: appTextDim,
+                        size: 18,
+                      ),
                       onPressed: () {
                         _queryController.clear();
                         setState(() {
@@ -136,70 +148,117 @@ class _SearchScreenState extends State<SearchScreen> {
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide.none,
               ),
-              contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
+              contentPadding: const EdgeInsets.symmetric(
+                vertical: 0,
+                horizontal: 12,
+              ),
             ),
           ),
         ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: appPrimary))
-          : _hasSearched && _results.isEmpty
-              ? const Center(
+      body: RefreshIndicator(
+        color: appPrimary,
+        onRefresh: _refreshSearch,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            if (_isLoading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: CircularProgressIndicator(color: appPrimary),
+                ),
+              )
+            else if (_hasSearched && _results.isEmpty)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.search_off, color: appTextDim, size: 48),
                       SizedBox(height: 12),
-                      Text('No se encontraron resultados',
-                          style: TextStyle(color: appTextMuted, fontSize: 16)),
+                      Text(
+                        'No se encontraron resultados',
+                        style: TextStyle(color: appTextMuted, fontSize: 16),
+                      ),
                     ],
                   ),
-                )
-              : _results.isEmpty
-                  ? const Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.movie_outlined, color: appTextDim, size: 48),
-                          SizedBox(height: 12),
-                          Text('Escribe al menos 1 caracter para buscar',
-                              style: TextStyle(color: appTextMuted, fontSize: 14)),
-                        ],
+                ),
+              )
+            else if (_results.isEmpty)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.movie_outlined, color: appTextDim, size: 48),
+                      SizedBox(height: 12),
+                      Text(
+                        'Escribe al menos 1 caracter para buscar',
+                        style: TextStyle(color: appTextMuted, fontSize: 14),
                       ),
-                    )
-                  : GridView.builder(
-                      padding: const EdgeInsets.all(16),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 0.6,
-                      ),
-                      itemCount: _results.length,
-                      itemBuilder: (_, i) {
-                        final m = _results[i];
-                        final poster = m['poster_path'] != null ? '$_imageUrl${m['poster_path']}' : null;
-                        return GestureDetector(
-                          onTap: () => context.pushNamed('movie-detail', extra: m),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: poster != null
-                                      ? Image.network(poster, fit: BoxFit.cover, width: double.infinity)
-                                      : Container(color: appInputBg, child: const Center(child: Icon(Icons.movie, color: appTextDim))),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(m['title'] ?? '', style: AppStyles.smallMuted,
-                                    maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ],
+                    ],
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 0.6,
+                  ),
+                  delegate: SliverChildBuilderDelegate((_, i) {
+                    final m = _results[i];
+                    final poster = m['poster_path'] != null
+                        ? '$_imageUrl${m['poster_path']}'
+                        : null;
+                    return GestureDetector(
+                      onTap: () => context.pushNamed('movie-detail', extra: m),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: poster != null
+                                  ? Image.network(
+                                      poster,
+                                      fit: BoxFit.cover,
+                                      width: double.infinity,
+                                    )
+                                  : Container(
+                                      color: appInputBg,
+                                      child: const Center(
+                                        child: Icon(
+                                          Icons.movie,
+                                          color: appTextDim,
+                                        ),
+                                      ),
+                                    ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                            const SizedBox(height: 4),
+                            Text(
+                              m['title'] ?? '',
+                              style: AppStyles.smallMuted,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }, childCount: _results.length),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

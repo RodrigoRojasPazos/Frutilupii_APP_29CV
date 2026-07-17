@@ -19,6 +19,8 @@ class FavoritesScreen extends StatefulWidget {
 class _FavoritesScreenState extends State<FavoritesScreen> {
   List _movies = [];
   bool _isLoading = true;
+  bool _isRefreshing = false;
+  bool _refreshRequested = false;
 
   @override
   void initState() {
@@ -29,17 +31,50 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Future<void> _load() async {
     final user = await AuthService().getCurrentUser();
     if (user == null) {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
       return;
     }
     final uid = int.tryParse(user['id'].toString()) ?? 0;
     if (uid == 0) {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
       return;
     }
     final db = DatabaseService();
     final movies = await db.getFavorites(uid);
-    if (mounted) setState(() { _movies = movies; _isLoading = false; });
+    if (mounted)
+      setState(() {
+        _movies = movies;
+        _isLoading = false;
+      });
+  }
+
+  Future<void> _refreshFromPull() async {
+    if (_isRefreshing) return;
+    if (mounted) setState(() => _isRefreshing = true);
+    try {
+      await _load();
+    } finally {
+      if (mounted) setState(() => _isRefreshing = false);
+    }
+  }
+
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (_isRefreshing || _refreshRequested) return false;
+    if (notification.metrics.pixels > notification.metrics.minScrollExtent) {
+      return false;
+    }
+
+    if (notification is ScrollUpdateNotification &&
+        notification.scrollDelta != null &&
+        notification.scrollDelta! < 0 &&
+        notification.dragDetails != null) {
+      _refreshRequested = true;
+      _refreshFromPull().whenComplete(() {
+        _refreshRequested = false;
+      });
+    }
+
+    return false;
   }
 
   @override
@@ -49,42 +84,96 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       appBar: AppBar(
         backgroundColor: appBg,
         title: const Text('CineRank', style: AppStyles.appName),
+        actions: [
+          IconButton(
+            onPressed: _isRefreshing ? null : _refreshFromPull,
+            icon: const Icon(Icons.refresh, color: Colors.white),
+            tooltip: 'Recargar favoritos',
+          ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: appPrimary))
-          : _movies.isEmpty
-              ? const Center(child: Text('No tienes favoritos aún', style: AppStyles.screenSubtitle))
-              : GridView.builder(
-                  padding: const EdgeInsets.all(16),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    childAspectRatio: 0.6,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                  ),
-                  itemCount: _movies.length,
-                  itemBuilder: (_, i) {
-                    final m = _movies[i];
-                    final poster = m['poster_path'] != null ? '$_imageUrl${m['poster_path']}' : null;
-                    return GestureDetector(
-                      onTap: () => context.pushNamed('movie-detail', extra: m),
-                      child: Column(
-                        children: [
-                          Expanded(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: poster != null
-                                  ? Image.network(poster, fit: BoxFit.cover, width: double.infinity)
-                                  : Container(color: appInputBg),
+          : NotificationListener<ScrollNotification>(
+              onNotification: _handleScrollNotification,
+              child: Stack(
+                children: [
+                  ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      const SizedBox(height: 16),
+                      if (_movies.isEmpty)
+                        const SizedBox(
+                          height: 420,
+                          child: Center(
+                            child: Text(
+                              'No tienes favoritos aún',
+                              style: AppStyles.screenSubtitle,
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Text(m['title'] ?? '', style: AppStyles.smallMuted, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 3,
+                                  childAspectRatio: 0.6,
+                                  crossAxisSpacing: 10,
+                                  mainAxisSpacing: 10,
+                                ),
+                            itemCount: _movies.length,
+                            itemBuilder: (_, i) {
+                              final m = _movies[i];
+                              final poster = m['poster_path'] != null
+                                  ? '$_imageUrl${m['poster_path']}'
+                                  : null;
+                              return GestureDetector(
+                                onTap: () =>
+                                    context.pushNamed('movie-detail', extra: m),
+                                child: Column(
+                                  children: [
+                                    Expanded(
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: poster != null
+                                            ? Image.network(
+                                                poster,
+                                                fit: BoxFit.cover,
+                                                width: double.infinity,
+                                              )
+                                            : Container(color: appInputBg),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      m['title'] ?? '',
+                                      style: AppStyles.smallMuted,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (_isRefreshing)
+                    const Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: LinearProgressIndicator(minHeight: 2),
+                    ),
+                ],
+              ),
+            ),
       bottomNavigationBar: CustomNavBar(
         selectedIndex: 2,
         onTap: (index) {

@@ -11,6 +11,7 @@ import '../screens/movies/movie_detail_screen.dart';
 import '../screens/bookmarks/bookmarks_screen.dart';
 import '../screens/favorites/favorites_screen.dart';
 import '../screens/profile/profile_screen.dart';
+import '../widgets/offline_state_view.dart';
 
 Widget _slideTransition(Animation<double> animation, Widget child) {
   return SlideTransition(
@@ -24,6 +25,14 @@ Widget _slideTransition(Animation<double> animation, Widget child) {
 
 final appRouter = GoRouter(
 initialLocation: '/splash',
+
+  errorBuilder: (context, state) => OfflineStateView(
+    statusCode: 404,
+    title: 'Página no encontrada',
+    message: 'La ruta "${state.uri}" no existe. Revisa la URL e inténtalo de nuevo.',
+    onRetry: () => context.go('/'),
+    onSavedReviews: () => context.go('/bookmarks'),
+  ),
 
   routes: [
     GoRoute(
