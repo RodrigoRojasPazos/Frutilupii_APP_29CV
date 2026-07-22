@@ -36,6 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List _upcoming = [];
   List _genres = [];
   List _series = [];
+  List<Map<String, dynamic>> _reviews = [];
   bool _isLoading = true;
   bool _isOffline = false;
   String _offlineMessage =
@@ -43,57 +44,6 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedTab = 0;
   int _bookmarksKey = 0;
   int _favoritesKey = 0;
-
-  final List _reviews = [
-    {
-      'author': 'PelículasFan_23',
-      'author_details': {'rating': 8},
-      'content':
-          'Una experiencia visual increíble. La fotografía y la banda sonora te atrapan desde el primer minuto. El mejor estreno del año sin duda.',
-      'movie_title': 'Mortal Kombat II',
-      'movie_poster': '/niXSl8jLAZu9fL1ywfNyLGCRXLh.jpg',
-    },
-    {
-      'author': 'CineAdicto_89',
-      'author_details': {'rating': 9},
-      'content':
-          'Me sorprendió gratamente. La historia tiene giros inesperados y las actuaciones son de primer nivel. La recomiendo totalmente.',
-      'movie_title': 'Toy Story 5',
-      'movie_poster': '/zkQmhKTszD48vEcjIfwAlqLnGSr.jpg',
-    },
-    {
-      'author': 'LaButacaCrítica',
-      'author_details': {'rating': 7},
-      'content':
-          'Buena película de acción con efectos especiales espectaculares. La trama es sencilla pero cumple su propósito de entretener.',
-      'movie_title': 'The Furious',
-      'movie_poster': '/ryOVzYoGhiOn4QtkwSa8pUTivPO.jpg',
-    },
-    {
-      'author': 'MaratónDePelículas',
-      'author_details': {'rating': 10},
-      'content':
-          'Obra maestra. Cada escena está cuidada al detalle. La narrativa es profunda y emotiva. Definitivamente la veré varias veces más.',
-      'movie_title': 'Super Mario Galaxy: La película',
-      'movie_poster': '/4Js0gYWxuvTN6b8iAaSF1cSQzBs.jpg',
-    },
-    {
-      'author': 'NocheDeCine',
-      'author_details': {'rating': 6},
-      'content':
-          'Entretenida pero predecible. Los efectos están bien logrados pero la historia no aporta nada nuevo al género. Perfecta para ver sin pensar.',
-      'movie_title': 'El día de la revelación',
-      'movie_poster': '/pigU63pWFuXkq2MBc865GpFG4UP.jpg',
-    },
-    {
-      'author': 'Cinéfilo_987',
-      'author_details': {'rating': 8},
-      'content':
-          'La dirección es impecable y el guión está muy bien estructurado. Los actores logran transmitir emociones genuinas. Una joya del cine actual.',
-      'movie_title': 'Obsesión',
-      'movie_poster': '/rmCkNtzYR2xTOO3ZXmIqB5zgYdE.jpg',
-    },
-  ];
 
   @override
   void initState() {
@@ -115,6 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _fetch('/trending/movie/week', page: rng.nextInt(5) + 1),
         _fetch('/movie/top_rated', page: rng.nextInt(20) + 1),
         _fetch('/movie/popular', page: rng.nextInt(20) + 1),
+        _fetch('/movie/now_playing', page: rng.nextInt(10) + 1),
         _fetch('/movie/upcoming', page: rng.nextInt(5) + 1),
         _fetch('/genre/movie/list'),
         _fetch('/tv/popular', page: rng.nextInt(10) + 1),
@@ -124,12 +75,27 @@ class _HomeScreenState extends State<HomeScreen> {
         _trending = results[0]['results'] ?? [];
         _topRated = results[1]['results'] ?? [];
         _popular = results[2]['results'] ?? [];
-        _upcoming = results[3]['results'] ?? [];
-        _genres = results[4]['genres'] ?? [];
-        _series = results[5]['results'] ?? [];
+        _upcoming = results[4]['results'] ?? [];
+        _genres = results[5]['genres'] ?? [];
+        _series = results[6]['results'] ?? [];
         _isLoading = false;
         _isOffline = false;
       });
+
+      unawaited(
+        _loadRealReviews(
+          rng,
+          results[0]['results'] ?? [],
+          results[1]['results'] ?? [],
+          results[2]['results'] ?? [],
+          results[3]['results'] ?? [],
+          results[4]['results'] ?? [],
+          results[6]['results'] ?? [],
+        ).then((reviews) {
+          if (!mounted) return;
+          setState(() => _reviews = reviews);
+        }),
+      );
     } catch (e) {
       debugPrint('Error en _loadData: $e');
       final errorStatusCode = e is _ApiHttpException ? e.statusCode : null;
@@ -149,6 +115,162 @@ class _HomeScreenState extends State<HomeScreen> {
         });
       }
     }
+  }
+
+  Future<List<Map<String, dynamic>>> _loadRealReviews(
+    Random rng,
+    List trending,
+    List topRated,
+    List popular,
+    List upcoming,
+    List nowPlaying,
+    List series,
+  ) async {
+    final candidates = <Map<String, dynamic>>[
+      ...trending.cast<Map>().map((m) => Map<String, dynamic>.from(m)),
+      ...topRated.cast<Map>().map((m) => Map<String, dynamic>.from(m)),
+      ...popular.cast<Map>().map((m) => Map<String, dynamic>.from(m)),
+      ...upcoming.cast<Map>().map((m) => Map<String, dynamic>.from(m)),
+      ...nowPlaying.cast<Map>().map((m) => Map<String, dynamic>.from(m)),
+      ...series.cast<Map>().map((m) => Map<String, dynamic>.from(m)),
+    ].where((movie) => movie['id'] != null).toList();
+
+    candidates.shuffle(rng);
+
+    final reviews = <Map<String, dynamic>>[];
+    final seenReviewIds = <int>{};
+
+    final tasks = candidates.take(12).map((movie) async {
+      final movieId = movie['id'];
+      final mediaType = movie['title'] == null && movie['name'] != null
+          ? 'tv'
+          : 'movie';
+
+      try {
+        final data = await _fetch('/$mediaType/$movieId/reviews', page: 1);
+        final results = (data['results'] as List?) ?? [];
+        if (results.isEmpty) return <Map<String, dynamic>>[];
+
+        final shuffledResults = List<Map>.from(results.cast<Map>())..shuffle(rng);
+        return shuffledResults.take(1).map((review) {
+          final reviewId = review['id'];
+          final numericReviewId = reviewId is int ? reviewId : reviewId.hashCode;
+          if (seenReviewIds.contains(numericReviewId)) {
+            return <String, dynamic>{};
+          }
+          seenReviewIds.add(numericReviewId);
+          return {
+            ...Map<String, dynamic>.from(review),
+            'movie_title': movie['title'] ?? movie['name'] ?? review['media_title'] ?? '',
+            'movie_poster': movie['poster_path'] ?? movie['backdrop_path'],
+          };
+        }).where((review) => review.isNotEmpty).toList();
+      } catch (_) {
+        return <Map<String, dynamic>>[];
+      }
+    }).toList();
+
+    for (final chunk in await Future.wait(tasks)) {
+      reviews.addAll(chunk);
+      if (reviews.length >= 24) break;
+    }
+
+    return reviews;
+  }
+
+  void _showAllReviews() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: appBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) {
+        final pages = <List<Map<String, dynamic>>>[];
+        for (var index = 0; index < _reviews.length; index += 6) {
+          pages.add(_reviews.skip(index).take(6).toList());
+        }
+
+        return SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.88,
+            child: Column(
+              children: [
+                const SizedBox(height: 12),
+                Container(
+                  width: 44,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: appTextDim,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Comentarios',
+                        style: AppStyles.screenTitle.copyWith(fontSize: 18),
+                      ),
+                      Text(
+                        '${_reviews.length} reseñas',
+                        style: AppStyles.smallMuted,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (pages.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: DefaultTabController(
+                      length: pages.length,
+                      child: Builder(
+                        builder: (context) => Column(
+                          children: [
+                            TabBar(
+                              isScrollable: true,
+                              labelColor: appPrimary,
+                              unselectedLabelColor: appTextDim,
+                              indicatorColor: appPrimary,
+                              tabs: List.generate(
+                                pages.length,
+                                (index) => Tab(text: 'Página ${index + 1}'),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              height: MediaQuery.of(context).size.height * 0.68,
+                              child: TabBarView(
+                                children: List.generate(
+                                  pages.length,
+                                  (pageIndex) => _ReviewsList(
+                                    items: pages[pageIndex],
+                                    scrollable: true,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Expanded(
+                    child: _ReviewsList(items: _reviews, scrollable: true),
+                  ),
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   bool _isNetworkError(Object error) {
@@ -390,7 +512,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 12),
                 _TopProfilesList(movies: _series.take(5).toList()),
                 const SizedBox(height: 24),
-                _SectionHeader(title: 'Comentarios', onSeeAll: () {}),
+                _SectionHeader(title: 'Comentarios', onSeeAll: _showAllReviews),
                 const SizedBox(height: 12),
                 _ReviewsList(items: _reviews.take(5).toList()),
               ],
@@ -901,13 +1023,123 @@ class _HorizontalMovieList extends StatelessWidget {
 
 class _ReviewsList extends StatelessWidget {
   final List items;
-  const _ReviewsList({required this.items});
+  final bool scrollable;
+  const _ReviewsList({required this.items, this.scrollable = false});
+
+  void _showReviewDetails(BuildContext context, Map<String, dynamic> review) {
+    final isReview = review['author'] != null;
+    final title = isReview ? (review['movie_title'] ?? '') : (review['title'] ?? '');
+    final posterPath = isReview ? review['movie_poster'] : review['poster_path'];
+    final poster = posterPath != null ? '$_imageUrl$posterPath' : null;
+    final rating = isReview
+        ? ((review['author_details']?['rating'] ?? 0) / 2)
+        : ((review['vote_average'] ?? 0) / 2);
+    final subtitle = isReview ? (review['content'] ?? '') : (review['overview'] ?? '');
+    final author = isReview ? (review['author'] ?? '') : null;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: appBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => DraggableScrollableSheet(
+        initialChildSize: 0.5,
+        minChildSize: 0.35,
+        maxChildSize: 0.9,
+        expand: false,
+        builder: (context, scrollController) => SafeArea(
+          child: SingleChildScrollView(
+            controller: scrollController,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: appTextDim,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: poster != null
+                          ? Image.network(
+                              poster,
+                              width: 64,
+                              height: 92,
+                              fit: BoxFit.cover,
+                            )
+                          : Container(width: 64, height: 92, color: appBg),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: AppStyles.screenTitle.copyWith(fontSize: 18),
+                          ),
+                          if (author != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              author,
+                              style: AppStyles.smallMuted,
+                            ),
+                          ],
+                          const SizedBox(height: 6),
+                          _ratingStars(rating),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  subtitle,
+                  style: AppStyles.screenSubtitle.copyWith(fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _ratingStars(double rating, {double size = 14}) {
+    final normalized = rating.clamp(0, 5).toDouble();
+    final fullStars = normalized.floor();
+    final hasHalfStar = normalized - fullStars >= 0.25 && normalized - fullStars < 0.75;
+    return Row(
+      children: List.generate(5, (index) {
+        final icon = index < fullStars
+            ? Icons.star
+            : index == fullStars && hasHalfStar
+                ? Icons.star_half
+                : Icons.star_border;
+        return Icon(icon, size: size, color: appPrimary);
+      }),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+      shrinkWrap: !scrollable,
+      physics: scrollable
+          ? const AlwaysScrollableScrollPhysics()
+          : const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16),
       itemCount: items.length,
       itemBuilder: (_, i) {
@@ -924,68 +1156,62 @@ class _ReviewsList extends StatelessWidget {
             : (m['overview'] ?? '');
         final author = isReview ? (m['author'] ?? '') : null;
 
-        return Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: appInputBg,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: poster != null
-                    ? Image.network(
-                        poster,
-                        width: 50,
-                        height: 70,
-                        fit: BoxFit.cover,
-                      )
-                    : Container(width: 50, height: 70, color: appBg),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppStyles.screenSubtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (author != null) ...[
-                      const SizedBox(height: 2),
+        return GestureDetector(
+          onTap: () => _showReviewDetails(context, Map<String, dynamic>.from(m as Map)),
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: appInputBg,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: poster != null
+                      ? Image.network(
+                          poster,
+                          width: 50,
+                          height: 70,
+                          fit: BoxFit.cover,
+                        )
+                      : Container(width: 50, height: 70, color: appBg),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        author,
-                        style: AppStyles.smallMuted.copyWith(fontSize: 11),
+                        title,
+                        style: AppStyles.screenSubtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                    ],
-                    const SizedBox(height: 4),
-                    Row(
-                      children: List.generate(
-                        5,
-                        (s) => Icon(
-                          Icons.star,
-                          size: 14,
-                          color: s < rating.round() ? appPrimary : appTextDim,
+                      if (author != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          author,
+                          style: AppStyles.smallMuted.copyWith(fontSize: 11),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
+                      ],
+                      const SizedBox(height: 4),
+                      _ratingStars(rating),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: AppStyles.smallMuted,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: AppStyles.smallMuted,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },

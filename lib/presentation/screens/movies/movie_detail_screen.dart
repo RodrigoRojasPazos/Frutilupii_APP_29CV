@@ -44,6 +44,336 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
       widget.movie['title'] == null && widget.movie['name'] != null;
   String get _mediaType => _isSeries ? 'tv' : 'movie';
 
+  Widget _ratingStars(double rating, {double size = 12}) {
+    final normalized = rating.clamp(0, 5).toDouble();
+    final fullStars = normalized.floor();
+    final hasHalfStar = normalized - fullStars >= 0.25 && normalized - fullStars < 0.75;
+    return Row(
+      children: List.generate(5, (index) {
+        final icon = index < fullStars
+            ? Icons.star
+            : index == fullStars && hasHalfStar
+                ? Icons.star_half
+                : Icons.star_border;
+        return Icon(icon, size: size, color: appPrimary);
+      }),
+    );
+  }
+
+  Widget _buildCommentCard(Map c, {bool expanded = false}) {
+    final author = c['author'] ?? 'Anónimo';
+    final content = c['content'] ?? '';
+    final rating = (c['rating'] ?? 0).toDouble();
+    final date = c['created_at']?.toString().substring(0, 10) ?? '';
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: appInputBg,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 14,
+                backgroundColor: appPrimary,
+                child: Text(
+                  author.toString()[0].toUpperCase(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  author.toString(),
+                  style: AppStyles.screenSubtitle.copyWith(fontSize: 12),
+                ),
+              ),
+              Text(
+                date,
+                style: AppStyles.smallMuted.copyWith(fontSize: 10),
+              ),
+            ],
+          ),
+          if (rating > 0) ...[
+            const SizedBox(height: 4),
+            _ratingStars(rating),
+          ],
+          const SizedBox(height: 6),
+          Text(
+            content,
+            style: AppStyles.smallMuted.copyWith(fontSize: 12),
+            maxLines: expanded ? null : 3,
+            overflow: expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCastCard(Map c) {
+    final photo = c['profile_path'] != null
+        ? '$_imageUrl${c['profile_path']}'
+        : null;
+
+    return SizedBox(
+      width: 70,
+      child: Column(
+        children: [
+          CircleAvatar(
+            radius: 30,
+            backgroundImage: photo != null ? NetworkImage(photo) : null,
+            backgroundColor: appInputBg,
+            child: photo == null
+                ? const Icon(Icons.person, color: appTextDim)
+                : null,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            c['name'] ?? '',
+            style: AppStyles.smallMuted,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title, {VoidCallback? onSeeAll}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          title,
+          style: AppStyles.screenTitle.copyWith(fontSize: 18),
+        ),
+        if (onSeeAll != null)
+          GestureDetector(
+            onTap: onSeeAll,
+            child: Row(
+              children: const [
+                Text('ver más', style: AppStyles.link),
+                SizedBox(width: 2),
+                Icon(Icons.arrow_forward, color: appPrimary, size: 14),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildCommentsList({bool expanded = false}) {
+    final visibleCount = expanded ? _comments.length : (_comments.length > 6 ? 6 : _comments.length);
+    if (_comments.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Text(
+          'No hay comentarios aún. ¡Sé el primero!',
+          style: AppStyles.smallMuted,
+        ),
+      );
+    }
+
+    return Column(
+      children: List.generate(
+        visibleCount,
+        (index) => _buildCommentCard(
+          Map<String, dynamic>.from(_comments[index] as Map),
+          expanded: expanded,
+        ),
+      ),
+    );
+  }
+
+  void _showAllComments() {
+    if (_comments.isEmpty) return;
+    final pages = <List<Map<String, dynamic>>>[];
+    for (var i = 0; i < _comments.length; i += 6) {
+      pages.add(
+        _comments
+            .skip(i)
+            .take(6)
+            .map((comment) => Map<String, dynamic>.from(comment as Map))
+            .toList(),
+      );
+    }
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: appBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) {
+        return DefaultTabController(
+          length: pages.length,
+          child: SafeArea(
+            child: SizedBox(
+              height: MediaQuery.of(context).size.height * 0.88,
+              child: Column(
+                children: [
+                  const SizedBox(height: 12),
+                  Container(
+                    width: 44,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: appTextDim,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Comentarios',
+                          style: AppStyles.screenTitle.copyWith(fontSize: 18),
+                        ),
+                        Text(
+                          '${_comments.length} comentarios',
+                          style: AppStyles.smallMuted,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (pages.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: TabBar(
+                        isScrollable: true,
+                        labelColor: appPrimary,
+                        unselectedLabelColor: appTextDim,
+                        indicatorColor: appPrimary,
+                        tabs: List.generate(
+                          pages.length,
+                          (index) => Tab(text: '${index + 1}'),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: TabBarView(
+                      children: List.generate(
+                        pages.length,
+                        (pageIndex) => ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                          itemCount: pages[pageIndex].length,
+                          itemBuilder: (_, index) => _buildCommentCard(
+                            pages[pageIndex][index],
+                            expanded: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showAllCast() {
+    if (_credits.isEmpty) return;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: appBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) {
+        return SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.82,
+            child: Column(
+              children: [
+                const SizedBox(height: 12),
+                Container(
+                  width: 44,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: appTextDim,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Reparto',
+                        style: AppStyles.screenTitle.copyWith(fontSize: 18),
+                      ),
+                      Text(
+                        '${_credits.length} personas',
+                        style: AppStyles.smallMuted,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    scrollDirection: Axis.vertical,
+                    itemCount: _credits.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (_, index) {
+                      final c = Map<String, dynamic>.from(_credits[index] as Map);
+                      return Row(
+                        children: [
+                          _buildCastCard(c),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  c['name'] ?? '',
+                                  style: AppStyles.screenSubtitle,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  c['character'] ?? '',
+                                  style: AppStyles.smallMuted,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -495,7 +825,6 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                             ),
                           ),
                           const SizedBox(height: 20),
-                          // ── User Rating ──
                           Text(
                             'Tu calificación',
                             style: AppStyles.screenTitle.copyWith(fontSize: 16),
@@ -519,61 +848,27 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                             }),
                           ),
                           const SizedBox(height: 20),
-                          // ── Cast ──
                           if (_credits.isNotEmpty) ...[
-                            Text(
+                            _buildSectionTitle(
                               'Reparto',
-                              style: AppStyles.screenTitle.copyWith(
-                                fontSize: 18,
-                              ),
+                              onSeeAll: _credits.length > 6 ? _showAllCast : null,
                             ),
                             const SizedBox(height: 12),
                             SizedBox(
                               height: 100,
                               child: ListView.separated(
                                 scrollDirection: Axis.horizontal,
-                                itemCount: _credits.length,
+                                itemCount: _credits.length > 6 ? 6 : _credits.length,
                                 separatorBuilder: (_, _) =>
                                     const SizedBox(width: 12),
                                 itemBuilder: (_, i) {
-                                  final c = _credits[i];
-                                  final photo = c['profile_path'] != null
-                                      ? '$_imageUrl${c['profile_path']}'
-                                      : null;
-                                  return SizedBox(
-                                    width: 70,
-                                    child: Column(
-                                      children: [
-                                        CircleAvatar(
-                                          radius: 30,
-                                          backgroundImage: photo != null
-                                              ? NetworkImage(photo)
-                                              : null,
-                                          backgroundColor: appInputBg,
-                                          child: photo == null
-                                              ? const Icon(
-                                                  Icons.person,
-                                                  color: appTextDim,
-                                                )
-                                              : null,
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          c['name'] ?? '',
-                                          style: AppStyles.smallMuted,
-                                          textAlign: TextAlign.center,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
-                                    ),
-                                  );
+                                  final c = Map<String, dynamic>.from(_credits[i] as Map);
+                                  return _buildCastCard(c);
                                 },
                               ),
                             ),
                             const SizedBox(height: 20),
                           ],
-                          // ── Trailer ──
                           if (trailerKey != null) ...[
                             Text(
                               'Trailer',
@@ -649,103 +944,15 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                   ),
                                 ),
                               ),
-                            const SizedBox(height: 20),
                           ],
-                          // ── Comments ──
-                          Text(
+                          const SizedBox(height: 20),
+                          _buildSectionTitle(
                             'Comentarios',
-                            style: AppStyles.screenTitle.copyWith(fontSize: 18),
+                            onSeeAll: _comments.length > 6 ? _showAllComments : null,
                           ),
                           const SizedBox(height: 12),
-                          if (_comments.isEmpty)
-                            const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 12),
-                              child: Text(
-                                'No hay comentarios aún. ¡Sé el primero!',
-                                style: AppStyles.smallMuted,
-                              ),
-                            )
-                          else
-                            ...List.generate(_comments.length, (i) {
-                              final c = _comments[i];
-                              final author = c['author'] ?? 'Anónimo';
-                              final content = c['content'] ?? '';
-                              final cr = c['rating'];
-                              final date =
-                                  c['created_at']?.toString().substring(
-                                    0,
-                                    10,
-                                  ) ??
-                                  '';
-                              return Container(
-                                width: double.infinity,
-                                margin: const EdgeInsets.only(bottom: 10),
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: appInputBg,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        CircleAvatar(
-                                          radius: 14,
-                                          backgroundColor: appPrimary,
-                                          child: Text(
-                                            author.toString()[0].toUpperCase(),
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            author.toString(),
-                                            style: AppStyles.screenSubtitle
-                                                .copyWith(fontSize: 12),
-                                          ),
-                                        ),
-                                        Text(
-                                          date,
-                                          style: AppStyles.smallMuted.copyWith(
-                                            fontSize: 10,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    if (cr != null && cr > 0) ...[
-                                      const SizedBox(height: 4),
-                                      Row(
-                                        children: List.generate(
-                                          5,
-                                          (s) => Icon(
-                                            Icons.star,
-                                            size: 12,
-                                            color: s < cr.round()
-                                                ? appPrimary
-                                                : appTextDim,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      content,
-                                      style: AppStyles.smallMuted.copyWith(
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }),
+                          _buildCommentsList(),
                           const SizedBox(height: 12),
-                          // ── Add comment ──
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
