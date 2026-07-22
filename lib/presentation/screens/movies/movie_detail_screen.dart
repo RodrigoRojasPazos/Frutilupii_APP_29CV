@@ -1,13 +1,17 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:frutilupii/presentation/resources/colors/color.dart';
 import 'package:frutilupii/presentation/resources/styles/app_styles.dart';
 import 'package:frutilupii/presentation/widgets/animated_favorite_button.dart';
 import 'package:frutilupii/services/database_service.dart';
 import 'package:frutilupii/services/auth_service.dart';
+import 'package:frutilupii/services/pdfshift_service.dart';
+import 'package:frutilupii/services/pexels_service.dart';
 
 final _apiKey = dotenv.env['THE_MOVIEDB_KEY'] ?? '';
 const _baseUrl = 'https://api.themoviedb.org/3';
@@ -28,6 +32,7 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
   Map? _details;
   List _credits = [];
   List _videos = [];
+  List _images = [];
   List _comments = [];
   bool _isLoading = true;
   bool _isFavorite = false;
@@ -37,8 +42,12 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
   final _commentController = TextEditingController();
   final _commentFocus = FocusNode();
   bool _isSaving = false;
+  bool _isGeneratingPdf = false;
   bool _showTrailer = false;
+  String? _pexelsBackground;
+  Color _accent = appPrimary;
   YoutubePlayerController? _trailerController;
+  final Set<int> _expandedComments = {};
 
   bool get _isSeries =>
       widget.movie['title'] == null && widget.movie['name'] != null;
@@ -55,67 +64,92 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
             : index == fullStars && hasHalfStar
                 ? Icons.star_half
                 : Icons.star_border;
-        return Icon(icon, size: size, color: appPrimary);
+        return Icon(icon, size: size, color: _accent);
       }),
     );
   }
 
-  Widget _buildCommentCard(Map c, {bool expanded = false}) {
+  Widget _buildCommentCard(Map c, {bool expanded = false, int? index}) {
     final author = c['author'] ?? 'Anónimo';
     final content = c['content'] ?? '';
     final rating = (c['rating'] ?? 0).toDouble();
     final date = c['created_at']?.toString().substring(0, 10) ?? '';
+    final isExpanded = index != null && _expandedComments.contains(index);
+    final showFull = expanded || isExpanded;
+    final longText = content.length > 100;
 
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: appInputBg,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 14,
-                backgroundColor: appPrimary,
-                child: Text(
-                  author.toString()[0].toUpperCase(),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+    return GestureDetector(
+      onTap: longText && index != null
+          ? () => setState(() {
+                if (_expandedComments.contains(index)) {
+                  _expandedComments.remove(index);
+                } else {
+                  _expandedComments.add(index);
+                }
+              })
+          : null,
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: appInputBg,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 14,
+                  backgroundColor: appPrimary,
+                  child: Text(
+                    author.toString()[0].toUpperCase(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  author.toString(),
-                  style: AppStyles.screenSubtitle.copyWith(fontSize: 12),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    author.toString(),
+                    style: AppStyles.screenSubtitle.copyWith(fontSize: 12),
+                  ),
+                ),
+                Text(
+                  date,
+                  style: AppStyles.smallMuted.copyWith(fontSize: 10),
+                ),
+              ],
+            ),
+            if (rating > 0) ...[
+              const SizedBox(height: 4),
+              _ratingStars(rating),
+            ],
+            const SizedBox(height: 6),
+            Text(
+              content,
+              style: AppStyles.smallMuted.copyWith(fontSize: 12),
+              maxLines: showFull ? null : 3,
+              overflow: showFull ? TextOverflow.visible : TextOverflow.ellipsis,
+            ),
+            if (longText && !showFull) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Toca para ver más',
+                style: TextStyle(
+                  color: _accent,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-              Text(
-                date,
-                style: AppStyles.smallMuted.copyWith(fontSize: 10),
-              ),
             ],
-          ),
-          if (rating > 0) ...[
-            const SizedBox(height: 4),
-            _ratingStars(rating),
           ],
-          const SizedBox(height: 6),
-          Text(
-            content,
-            style: AppStyles.smallMuted.copyWith(fontSize: 12),
-            maxLines: expanded ? null : 3,
-            overflow: expanded ? TextOverflow.visible : TextOverflow.ellipsis,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -125,28 +159,45 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
         ? '$_imageUrl${c['profile_path']}'
         : null;
 
-    return SizedBox(
-      width: 70,
-      child: Column(
-        children: [
-          CircleAvatar(
-            radius: 30,
-            backgroundImage: photo != null ? NetworkImage(photo) : null,
-            backgroundColor: appInputBg,
-            child: photo == null
-                ? const Icon(Icons.person, color: appTextDim)
-                : null,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            c['name'] ?? '',
-            style: AppStyles.smallMuted,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+    return GestureDetector(
+      onTap: () => _showActorDetail(c),
+      child: SizedBox(
+        width: 70,
+        child: Column(
+          children: [
+            CircleAvatar(
+              radius: 30,
+              backgroundImage: photo != null ? NetworkImage(photo) : null,
+              backgroundColor: appInputBg,
+              child: photo == null
+                  ? const Icon(Icons.person, color: appTextDim)
+                  : null,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              c['name'] ?? '',
+              style: AppStyles.smallMuted,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  void _showActorDetail(Map c) async {
+    final id = c['id'];
+    if (id == null) return;
+    if (!mounted) return;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: appInputBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => _ActorBottomSheet(personId: id, name: c['name'] ?? '', image: c['profile_path']),
     );
   }
 
@@ -162,10 +213,10 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
           GestureDetector(
             onTap: onSeeAll,
             child: Row(
-              children: const [
-                Text('ver más', style: AppStyles.link),
-                SizedBox(width: 2),
-                Icon(Icons.arrow_forward, color: appPrimary, size: 14),
+              children: [
+                const Text('ver más', style: AppStyles.link),
+                const SizedBox(width: 2),
+                Icon(Icons.arrow_forward, color: _accent, size: 14),
               ],
             ),
           ),
@@ -191,6 +242,7 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
         (index) => _buildCommentCard(
           Map<String, dynamic>.from(_comments[index] as Map),
           expanded: expanded,
+          index: index,
         ),
       ),
     );
@@ -339,29 +391,35 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (_, index) {
                       final c = Map<String, dynamic>.from(_credits[index] as Map);
-                      return Row(
-                        children: [
-                          _buildCastCard(c),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  c['name'] ?? '',
-                                  style: AppStyles.screenSubtitle,
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  c['character'] ?? '',
-                                  style: AppStyles.smallMuted,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
+                      return GestureDetector(
+                        onTap: () {
+                          Navigator.pop(context);
+                          _showActorDetail(c);
+                        },
+                        child: Row(
+                          children: [
+                            _buildCastCard(c),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    c['name'] ?? '',
+                                    style: AppStyles.screenSubtitle,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    c['character'] ?? '',
+                                    style: AppStyles.smallMuted,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       );
                     },
                   ),
@@ -459,11 +517,68 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
           _isLoading = false;
         });
       }
+      _fetchImages(id);
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
     }
 
     _loadLocalComments(id);
+    _loadPexelsBackground();
+    _extractColors();
+  }
+
+  Future<void> _extractColors() async {
+    try {
+      final m = _details ?? widget.movie;
+      final posterPath = m['poster_path'] as String?;
+      if (posterPath == null) return;
+      final url = 'https://image.tmdb.org/t/p/w300$posterPath';
+      final response = await http.get(Uri.parse(url));
+      if (response.statusCode != 200) return;
+      final bytes = response.bodyBytes;
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final image = frame.image;
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (byteData == null) return;
+      final pixels = byteData.buffer.asUint8List();
+      final w = image.width;
+      final h = image.height;
+      int rSum = 0, gSum = 0, bSum = 0, count = 0;
+      for (int y = 0; y < h; y += (h / 15).ceil()) {
+        for (int x = 0; x < w; x += (w / 10).ceil()) {
+          final i = (y * w + x) * 4;
+          final r = pixels[i];
+          final g = pixels[i + 1];
+          final b = pixels[i + 2];
+          final brightness = (r * 299 + g * 587 + b * 114) / 1000;
+          if (brightness > 30 && brightness < 220) {
+            rSum += r;
+            gSum += g;
+            bSum += b;
+            count++;
+          }
+        }
+      }
+      image.dispose();
+      if (count == 0) return;
+      final avgColor = Color.fromARGB(
+        255,
+        rSum ~/ count,
+        gSum ~/ count,
+        bSum ~/ count,
+      );
+      final hsl = HSLColor.fromColor(avgColor);
+      final accent = hsl
+          .withSaturation((hsl.saturation * 1.2).clamp(0.0, 1.0))
+          .withLightness((hsl.lightness * 0.9).clamp(0.15, 0.75))
+          .toColor();
+      if (mounted) {
+        setState(() {
+          _accent = accent;
+        });
+      }
+    } catch (_) {}
   }
 
   Future<void> _loadLocalComments(int movieId) async {
@@ -483,6 +598,38 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
         });
       }
     } catch (_) {}
+  }
+
+  Future<void> _loadPexelsBackground() async {
+    try {
+      final m = _details ?? widget.movie;
+      final genres = (m['genres'] as List?)
+              ?.map((g) => g is Map ? g['name'] as String : g.toString())
+              .toList() ??
+          [];
+      final url = await PexelsService().getGenreBackground(genres);
+      if (url != null && mounted) {
+        setState(() => _pexelsBackground = url);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _fetchImages(int id) async {
+    try {
+      final uri = Uri.parse(
+        '$_baseUrl/$_mediaType/$id/images?api_key=$_apiKey',
+      );
+      final res = await http.get(uri);
+      debugPrint('Images: status=${res.statusCode}');
+      final data = jsonDecode(res.body) as Map;
+      final backdrops = data['backdrops'] as List? ?? [];
+      debugPrint('Images: ${backdrops.length} backdrops found');
+      if (backdrops.isNotEmpty && mounted) {
+        setState(() => _images = backdrops.take(20).toList());
+      }
+    } catch (e) {
+      debugPrint('Images error: $e');
+    }
   }
 
   Future<Map> _fetch(String endpoint) async {
@@ -611,6 +758,33 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
     }
   }
 
+  Future<void> _downloadPdf() async {
+    if (_isGeneratingPdf) return;
+    setState(() => _isGeneratingPdf = true);
+    _showSnack('Generando PDF...', icon: Icons.hourglass_empty);
+    try {
+      final m = _details ?? widget.movie;
+      final pdfData = Map<String, dynamic>.from(m);
+      pdfData['genres'] = (pdfData['genres'] as List?)
+              ?.map((g) => g is Map ? g : {'name': g.toString()})
+              .toList() ??
+          [];
+      final credits = _credits
+          .map((c) => c is Map ? Map<String, dynamic>.from(c) : {})
+          .toList();
+      pdfData['cast'] = credits;
+      final file = await PdfShiftService().generateMoviePdf(pdfData);
+      await Share.shareXFiles([XFile(file.path)], text: 'Ficha técnica: ${m['title'] ?? ''}');
+      _showSnack('PDF generado correctamente', icon: Icons.picture_as_pdf);
+    } catch (e, s) {
+      debugPrint('PDF ERROR: $e');
+      debugPrint('PDF STACK: $s');
+      _showSnack('Error: $e', icon: Icons.error_outline);
+    } finally {
+      if (mounted) setState(() => _isGeneratingPdf = false);
+    }
+  }
+
   void _openTrailer(String key) {
     if (_showTrailer) {
       _trailerController?.close();
@@ -626,6 +800,29 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
       _trailerController = controller;
       _showTrailer = true;
     });
+  }
+
+  void _showFullImage(String url) {
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        opaque: false,
+        barrierColor: Colors.black87,
+        transitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (_, __, ___) => GestureDetector(
+          onTap: () => Navigator.of(context).pop(),
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: Center(
+              child: InteractiveViewer(
+                minScale: 0.5,
+                maxScale: 4.0,
+                child: Image.network(url, fit: BoxFit.contain),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   String? get _trailerKey {
@@ -653,9 +850,9 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
     return Scaffold(
       backgroundColor: appBg,
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: appPrimary))
+          ? Center(child: CircularProgressIndicator(color: _accent))
           : RefreshIndicator(
-              color: appPrimary,
+              color: _accent,
               onRefresh: _refreshAll,
               child: CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -664,12 +861,14 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                     backgroundColor: appBg,
                     expandedHeight: 280,
                     pinned: true,
-                    iconTheme: const IconThemeData(color: appPrimary),
+                    iconTheme: IconThemeData(color: _accent),
                     flexibleSpace: FlexibleSpaceBar(
                       background: Stack(
                         fit: StackFit.expand,
                         children: [
-                          if (backdrop != null)
+                          if (_pexelsBackground != null)
+                            Image.network(_pexelsBackground!, fit: BoxFit.cover)
+                          else if (backdrop != null)
                             Image.network(backdrop, fit: BoxFit.cover)
                           else
                             Container(color: appInputBg),
@@ -724,9 +923,9 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                     const SizedBox(height: 8),
                                     Row(
                                       children: [
-                                        const Icon(
+                                        Icon(
                                           Icons.star,
-                                          color: appPrimary,
+                                          color: _accent,
                                           size: 18,
                                         ),
                                         const SizedBox(width: 4),
@@ -761,17 +960,17 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                                       vertical: 3,
                                                     ),
                                                 decoration: BoxDecoration(
-                                                  color: appInputBg,
+                                                  color: _accent.withValues(alpha: 0.15),
                                                   borderRadius:
                                                       BorderRadius.circular(8),
                                                   border: Border.all(
-                                                    color: appFieldBorder,
+                                                    color: _accent.withValues(alpha: 0.4),
                                                   ),
                                                 ),
                                                 child: Text(
                                                   g,
-                                                  style: const TextStyle(
-                                                    color: appTextMuted,
+                                                  style: TextStyle(
+                                                    color: _accent,
                                                     fontSize: 11,
                                                   ),
                                                 ),
@@ -805,7 +1004,7 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                       ? Icons.bookmark
                                       : Icons.bookmark_border,
                                   color: _isBookmarked
-                                      ? appPrimary
+                                      ? _accent
                                       : appTextDim,
                                 ),
                                 onPressed: _toggleBookmark,
@@ -813,6 +1012,28 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                               const SizedBox(width: 4),
                               const Text(
                                 'Guardar',
+                                style: AppStyles.smallMuted,
+                              ),
+                              const SizedBox(width: 48),
+                              IconButton(
+                                icon: _isGeneratingPdf
+                                    ? SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: _accent,
+                                        ),
+                                      )
+                                    : Icon(
+                                        Icons.picture_as_pdf,
+                                        color: _accent,
+                                      ),
+                                onPressed: _isGeneratingPdf ? null : _downloadPdf,
+                              ),
+                              const SizedBox(width: 4),
+                              const Text(
+                                'PDF',
                                 style: AppStyles.smallMuted,
                               ),
                             ],
@@ -840,7 +1061,7 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                       ? Icons.star
                                       : Icons.star_border,
                                   color: i < _userRating.round()
-                                      ? appPrimary
+                                      ? _accent
                                       : appTextDim,
                                   size: 36,
                                 ),
@@ -930,7 +1151,7 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                       width: 56,
                                       height: 56,
                                       decoration: BoxDecoration(
-                                        color: appPrimary.withValues(
+                                        color: _accent.withValues(
                                           alpha: 0.9,
                                         ),
                                         shape: BoxShape.circle,
@@ -944,6 +1165,39 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                   ),
                                 ),
                               ),
+                          ],
+                          if (_images.isNotEmpty) ...[
+                            const SizedBox(height: 20),
+                            _buildSectionTitle('Galería'),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              height: 160,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: _images.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: 10),
+                                itemBuilder: (_, i) {
+                                  final img = _images[i] as Map;
+                                  final filePath = img['file_path'] as String?;
+                                  if (filePath == null) return const SizedBox();
+                                  return GestureDetector(
+                                    onTap: () => _showFullImage(
+                                      'https://image.tmdb.org/t/p/original$filePath',
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: Image.network(
+                                        'https://image.tmdb.org/t/p/w500$filePath',
+                                        width: 240,
+                                        height: 160,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
                           ],
                           const SizedBox(height: 20),
                           _buildSectionTitle(
@@ -993,7 +1247,7 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                 child: ElevatedButton(
                                   onPressed: _isSaving ? null : _addComment,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: appPrimary,
+                                    backgroundColor: _accent,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
@@ -1024,6 +1278,157 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                 ],
               ),
             ),
+    );
+  }
+}
+
+class _ActorBottomSheet extends StatefulWidget {
+  final int personId;
+  final String name;
+  final String? image;
+  const _ActorBottomSheet({required this.personId, required this.name, this.image});
+
+  @override
+  State<_ActorBottomSheet> createState() => _ActorBottomSheetState();
+}
+
+class _ActorBottomSheetState extends State<_ActorBottomSheet> {
+  Map? _person;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final url = Uri.parse(
+      'https://api.themoviedb.org/3/person/${widget.personId}?api_key=$_apiKey&language=es-ES',
+    );
+    try {
+      final res = await http.get(url);
+      if (res.statusCode == 200 && mounted) {
+        setState(() {
+          _person = jsonDecode(res.body);
+          _loading = false;
+        });
+      } else {
+        if (mounted) setState(() => _loading = false);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final imgUrl = widget.image != null ? '$_imageUrl${widget.image}' : null;
+    final name = _person?['name'] ?? widget.name;
+    final bio = _person?['biography'] ?? '';
+    final birthday = _person?['birthday'] ?? '';
+    final deathday = _person?['deathday'];
+    final place = _person?['place_of_birth'] ?? '';
+    final knownFor = _person?['known_for_department'] ?? '';
+    final popularity = _person?['popularity'] ?? 0;
+
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.75,
+      ),
+      decoration: const BoxDecoration(
+        color: appBg,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: _loading
+          ? const SizedBox(
+              height: 200,
+              child: Center(child: CircularProgressIndicator(color: appPrimary)),
+            )
+          : SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: appTextDim,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Center(
+                    child: CircleAvatar(
+                      radius: 52,
+                      backgroundImage: imgUrl != null ? NetworkImage(imgUrl) : null,
+                      backgroundColor: appInputBg,
+                      child: imgUrl == null
+                          ? const Icon(Icons.person, color: appTextDim, size: 40)
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: Text(
+                      name,
+                      style: AppStyles.screenTitle.copyWith(fontSize: 22),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Center(
+                    child: Text(
+                      knownFor,
+                      style: AppStyles.smallMuted.copyWith(fontSize: 13),
+                    ),
+                  ),
+                  if (birthday.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    _infoRow(Icons.cake_outlined, 'Nacimiento', deathday == null ? birthday : '$birthday  -  $deathday'),
+                  ],
+                  if (place.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    _infoRow(Icons.location_on_outlined, 'Lugar', place),
+                  ],
+                  const SizedBox(height: 10),
+                  _infoRow(Icons.star_outline, 'Popularidad', popularity.toStringAsFixed(0)),
+                  if (bio.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    Text(
+                      'Biografía',
+                      style: AppStyles.screenSubtitle.copyWith(fontSize: 16),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      bio,
+                      style: AppStyles.smallMuted.copyWith(fontSize: 13, height: 1.5),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _infoRow(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Icon(icon, color: appPrimary, size: 18),
+        const SizedBox(width: 8),
+        Text('$label: ', style: AppStyles.screenSubtitle.copyWith(fontSize: 13)),
+        Expanded(
+          child: Text(
+            value,
+            style: AppStyles.smallMuted.copyWith(fontSize: 13),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }

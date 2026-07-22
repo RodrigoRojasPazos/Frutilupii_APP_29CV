@@ -733,52 +733,161 @@ class _FavoritesTabState extends State<_FavoritesTab> {
   }
 }
 
-class _ProfileTab extends StatelessWidget {
+class _ProfileTab extends StatefulWidget {
   final VoidCallback onLogout;
   const _ProfileTab({required this.onLogout});
 
   @override
+  State<_ProfileTab> createState() => _ProfileTabState();
+}
+
+class _ProfileTabState extends State<_ProfileTab> {
+  String _name = '';
+  String _email = '';
+  int _favCount = 0;
+  int _bmCount = 0;
+  int _reviewCount = 0;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final user = await AuthService().getCurrentUser();
+    if (user == null) {
+      if (mounted) setState(() => _isLoading = false);
+      return;
+    }
+    final uid = int.tryParse(user['id'].toString()) ?? 0;
+    final db = DatabaseService();
+    final results = await Future.wait([
+      db.getCount('favorites', uid),
+      db.getCount('bookmarks', uid),
+      db.getCount('reviews', uid),
+    ]);
+    if (mounted) {
+      setState(() {
+        _name = user['nombre'] ?? '';
+        _email = user['email'] ?? '';
+        _favCount = results[0];
+        _bmCount = results[1];
+        _reviewCount = results[2];
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Center(
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator(color: appPrimary));
+    }
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          ElevatedButton.icon(
-            onPressed: () => context.go('/cambiar-contrasena'),
-            icon: const Icon(Icons.lock_outline),
-            label: const Text('Cambiar Contraseña'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: appInputBg,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-              textStyle: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+          const SizedBox(height: 32),
+          CircleAvatar(
+            radius: 48,
+            backgroundColor: appPrimary,
+            child: Text(
+              _name.isNotEmpty ? _name[0].toUpperCase() : '?',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 36,
+                fontWeight: FontWeight.bold,
               ),
             ),
           ),
           const SizedBox(height: 16),
-          ElevatedButton.icon(
-            onPressed: onLogout,
-            icon: const Icon(Icons.logout),
-            label: const Text('Cerrar sesión'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: appInputBg,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-              textStyle: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
+          Text(_name, style: AppStyles.screenTitle.copyWith(fontSize: 22)),
+          const SizedBox(height: 4),
+          Text(_email, style: AppStyles.smallMuted.copyWith(fontSize: 13)),
+          const SizedBox(height: 28),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _StatColumn(count: _favCount, label: 'Favoritos', icon: Icons.favorite),
+              _StatColumn(count: _bmCount, label: 'Guardados', icon: Icons.bookmark),
+              _StatColumn(count: _reviewCount, label: 'Reseñas', icon: Icons.comment),
+            ],
           ),
+          const SizedBox(height: 32),
+          _ProfileBtn(
+            icon: Icons.lock_outline,
+            label: 'Cambiar contraseña',
+            onTap: () => context.go('/cambiar-contrasena'),
+          ),
+          const SizedBox(height: 12),
+          _ProfileBtn(
+            icon: Icons.logout,
+            label: 'Cerrar sesión',
+            onTap: widget.onLogout,
+          ),
+          const SizedBox(height: 24),
         ],
+      ),
+    );
+  }
+}
+
+class _StatColumn extends StatelessWidget {
+  final int count;
+  final String label;
+  final IconData icon;
+  const _StatColumn({required this.count, required this.label, required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Icon(icon, color: appPrimary, size: 24),
+        const SizedBox(height: 6),
+        Text(
+          count.toString(),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(label, style: AppStyles.smallMuted.copyWith(fontSize: 11)),
+      ],
+    );
+  }
+}
+
+class _ProfileBtn extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _ProfileBtn({required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: appInputBg,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Icon(icon, color: appPrimary, size: 22),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 15)),
+              ),
+              const Icon(Icons.chevron_right, color: appTextDim, size: 22),
+            ],
+          ),
+        ),
       ),
     );
   }

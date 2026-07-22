@@ -206,4 +206,10 @@ class DatabaseService {
     if (results.isEmpty) return null;
     return results.first['rating'] as double;
   }
+
+  Future<int> getCount(String table, int userId) async {
+    final db = await database;
+    final result = await db.rawQuery('SELECT COUNT(*) as c FROM $table WHERE user_id = ?', [userId]);
+    return result.first['c'] as int? ?? 0;
+  }
 }
