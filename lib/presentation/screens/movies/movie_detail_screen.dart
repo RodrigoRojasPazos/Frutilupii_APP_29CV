@@ -774,7 +774,12 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
           .toList();
       pdfData['cast'] = credits;
       final file = await PdfShiftService().generateMoviePdf(pdfData);
-      await Share.shareXFiles([XFile(file.path)], text: 'Ficha técnica: ${m['title'] ?? ''}');
+      final box = context.findRenderObject() as RenderBox?;
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: 'Ficha técnica: ${m['title'] ?? ''}',
+        sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
+      );
       _showSnack('PDF generado correctamente', icon: Icons.picture_as_pdf);
     } catch (e, s) {
       debugPrint('PDF ERROR: $e');
