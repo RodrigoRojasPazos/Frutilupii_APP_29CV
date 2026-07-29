@@ -11,6 +11,7 @@ import '../screens/movies/movie_detail_screen.dart';
 import '../screens/bookmarks/bookmarks_screen.dart';
 import '../screens/favorites/favorites_screen.dart';
 import '../screens/profile/profile_screen.dart';
+import '../screens/auth/cambiar_contrasena_screen.dart';
 import '../widgets/offline_state_view.dart';
 
 Widget _slideTransition(Animation<double> animation, Widget child) {
@@ -160,6 +161,16 @@ initialLocation: '/splash',
       pageBuilder: (context, state) => CustomTransitionPage(
         key: state.pageKey,
         child: const ProfileScreen(),
+        transitionsBuilder: (context, animation, _, child) =>
+            _slideTransition(animation, child),
+      ),
+    ),
+    GoRoute(
+      path: '/cambiar-contrasena',
+      name: CambiarContrasenaScreen.name,
+      pageBuilder: (context, state) => CustomTransitionPage(
+        key: state.pageKey,
+        child: const CambiarContrasenaScreen(),
         transitionsBuilder: (context, animation, _, child) =>
             _slideTransition(animation, child),
       ),

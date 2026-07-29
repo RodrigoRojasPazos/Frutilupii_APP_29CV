@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:frutilupii/presentation/resources/colors/color.dart';
 import 'package:frutilupii/presentation/resources/styles/app_styles.dart';
 import 'package:frutilupii/presentation/widgets/custom_navbar.dart';
@@ -17,6 +19,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   String _name = '';
   String _email = '';
+  String? _photoPath;
   int _favCount = 0;
   int _bmCount = 0;
   int _reviewCount = 0;
@@ -29,27 +32,98 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadProfile() async {
-    final user = await AuthService().getCurrentUser();
-    if (user == null) {
+    try {
+      final user = await AuthService().getCurrentUser();
+      if (user == null) {
+        if (mounted) setState(() => _isLoading = false);
+        return;
+      }
+      final uid = int.tryParse(user['id'].toString()) ?? 0;
+      final db = DatabaseService();
+      final results = await Future.wait([
+        db.getCount('favorites', uid),
+        db.getCount('bookmarks', uid),
+        db.getCount('reviews', uid),
+      ]);
+      final photo = await AuthService().getProfilePhoto();
+      if (mounted) {
+        setState(() {
+          _name = user['nombre'] ?? '';
+          _email = user['email'] ?? '';
+          _photoPath = photo;
+          _favCount = results[0];
+          _bmCount = results[1];
+          _reviewCount = results[2];
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
       if (mounted) setState(() => _isLoading = false);
-      return;
     }
-    final uid = int.tryParse(user['id'].toString()) ?? 0;
-    final db = DatabaseService();
-    final results = await Future.wait([
-      db.getCount('favorites', uid),
-      db.getCount('bookmarks', uid),
-      db.getCount('reviews', uid),
-    ]);
-    if (mounted) {
-      setState(() {
-        _name = user['nombre'] ?? '';
-        _email = user['email'] ?? '';
-        _favCount = results[0];
-        _bmCount = results[1];
-        _reviewCount = results[2];
-        _isLoading = false;
-      });
+  }
+
+  Future<void> _pickPhoto() async {
+    try {
+      final picker = ImagePicker();
+      final source = await showModalBottomSheet<ImageSource>(
+        context: context,
+        backgroundColor: appInputBg,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Seleccionar foto',
+                  style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 16),
+                ListTile(
+                  leading: const Icon(Icons.camera_alt, color: appPrimary),
+                  title: const Text('Tomar foto', style: TextStyle(color: Colors.white)),
+                  onTap: () => Navigator.pop(ctx, ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library, color: appPrimary),
+                  title: const Text('Elegir de galería', style: TextStyle(color: Colors.white)),
+                  onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (source == null) return;
+
+      final picked = await picker.pickImage(source: source, maxWidth: 512, maxHeight: 512, imageQuality: 80);
+      if (picked == null) return;
+
+      await AuthService().updateProfilePhoto(picked.path);
+      if (mounted) {
+        setState(() => _photoPath = picked.path);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Foto de perfil actualizada'), backgroundColor: Colors.green),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al cambiar foto: $e'), backgroundColor: Colors.redAccent),
+        );
+      }
+    }
+  }
+
+  bool _hasPhoto() {
+    if (_photoPath == null) return false;
+    try {
+      return File(_photoPath!).existsSync();
+    } catch (_) {
+      return false;
     }
   }
 
@@ -94,23 +168,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: appPrimary))
           : SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(context).padding.bottom + 80),
               child: Column(
                 children: [
                   const SizedBox(height: 24),
-                  CircleAvatar(
-                    radius: 48,
-                    backgroundColor: appPrimary,
-                    child: Text(
-                      _name.isNotEmpty ? _name[0].toUpperCase() : '?',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 36,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  GestureDetector(
+                    onTap: _pickPhoto,
+                    child: Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 48,
+                          backgroundColor: appPrimary,
+                          backgroundImage: _hasPhoto() ? FileImage(File(_photoPath!)) : null,
+                          child: _hasPhoto()
+                              ? null
+                              : Text(
+                                  _name.isNotEmpty ? _name[0].toUpperCase() : '?',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 36,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                        ),
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: const BoxDecoration(
+                              color: appPrimary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.camera_alt, color: Colors.white, size: 18),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _pickPhoto,
+                    child: const Text(
+                      'Cambiar foto',
+                      style: TextStyle(color: appPrimary, fontSize: 13),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   Text(
                     _name,
                     style: AppStyles.screenTitle.copyWith(fontSize: 22),

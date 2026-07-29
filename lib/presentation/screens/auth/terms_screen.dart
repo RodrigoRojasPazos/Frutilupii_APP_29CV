@@ -17,7 +17,7 @@ class TermsScreen extends StatelessWidget {
 
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => context.pop(),
+          onPressed: () => context.go('/profile'),
         ),
         title: const Text(
           'Términos y Condiciones',
@@ -115,7 +115,7 @@ class TermsScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () => context.pop(true),
+                  onPressed: () => context.go('/profile'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: appPrimary,
                     foregroundColor: Colors.white,
@@ -134,7 +134,7 @@ class TermsScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: () => context.pop(false),
+                  onPressed: () => context.go('/profile'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
                     side: const BorderSide(color: Colors.white38),

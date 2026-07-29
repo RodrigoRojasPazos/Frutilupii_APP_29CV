@@ -191,13 +191,14 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
     final id = c['id'];
     if (id == null) return;
     if (!mounted) return;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: appInputBg,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ActorDetailScreen(
+          personId: id,
+          actorName: c['name'] ?? '',
+          image: c['profile_path'],
+        ),
       ),
-      builder: (ctx) => _ActorBottomSheet(personId: id, name: c['name'] ?? '', image: c['profile_path']),
     );
   }
 
@@ -1074,27 +1075,6 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                             }),
                           ),
                           const SizedBox(height: 20),
-                          if (_credits.isNotEmpty) ...[
-                            _buildSectionTitle(
-                              'Reparto',
-                              onSeeAll: _credits.length > 6 ? _showAllCast : null,
-                            ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              height: 100,
-                              child: ListView.separated(
-                                scrollDirection: Axis.horizontal,
-                                itemCount: _credits.length > 6 ? 6 : _credits.length,
-                                separatorBuilder: (_, _) =>
-                                    const SizedBox(width: 12),
-                                itemBuilder: (_, i) {
-                                  final c = Map<String, dynamic>.from(_credits[i] as Map);
-                                  return _buildCastCard(c);
-                                },
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                          ],
                           if (trailerKey != null) ...[
                             Text(
                               'Trailer',
@@ -1170,6 +1150,28 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
                                   ),
                                 ),
                               ),
+                            const SizedBox(height: 20),
+                          ],
+                          if (_credits.isNotEmpty) ...[
+                            _buildSectionTitle(
+                              'Reparto',
+                              onSeeAll: _credits.length > 6 ? _showAllCast : null,
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              height: 100,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: _credits.length > 6 ? 6 : _credits.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: 12),
+                                itemBuilder: (_, i) {
+                                  final c = Map<String, dynamic>.from(_credits[i] as Map);
+                                  return _buildCastCard(c);
+                                },
+                              ),
+                            ),
+                            const SizedBox(height: 20),
                           ],
                           if (_images.isNotEmpty) ...[
                             const SizedBox(height: 20),
@@ -1287,18 +1289,20 @@ class _MovieDetailScreenState extends State<MovieDetailScreen> {
   }
 }
 
-class _ActorBottomSheet extends StatefulWidget {
+class ActorDetailScreen extends StatefulWidget {
+  static const routeName = 'actor-detail';
   final int personId;
-  final String name;
+  final String actorName;
   final String? image;
-  const _ActorBottomSheet({required this.personId, required this.name, this.image});
+  const ActorDetailScreen({super.key, required this.personId, required this.actorName, this.image});
 
   @override
-  State<_ActorBottomSheet> createState() => _ActorBottomSheetState();
+  State<ActorDetailScreen> createState() => _ActorDetailScreenState();
 }
 
-class _ActorBottomSheetState extends State<_ActorBottomSheet> {
+class _ActorDetailScreenState extends State<ActorDetailScreen> {
   Map? _person;
+  List _credits = [];
   bool _loading = true;
 
   @override
@@ -1308,18 +1312,31 @@ class _ActorBottomSheetState extends State<_ActorBottomSheet> {
   }
 
   Future<void> _load() async {
-    final url = Uri.parse(
-      'https://api.themoviedb.org/3/person/${widget.personId}?api_key=$_apiKey&language=es-ES',
-    );
     try {
-      final res = await http.get(url);
-      if (res.statusCode == 200 && mounted) {
+      final results = await Future.wait([
+        http.get(Uri.parse(
+          'https://api.themoviedb.org/3/person/${widget.personId}?api_key=$_apiKey&language=es-ES',
+        )),
+        http.get(Uri.parse(
+          'https://api.themoviedb.org/3/person/${widget.personId}/combined_credits?api_key=$_apiKey&language=es-ES',
+        )),
+      ]);
+      if (mounted) {
+        final personRes = results[0];
+        final creditsRes = results[1];
+        final personData = personRes.statusCode == 200 ? jsonDecode(personRes.body) : null;
+        final creditsData = creditsRes.statusCode == 200 ? jsonDecode(creditsRes.body) as Map : null;
+        final castList = creditsData?['cast'] as List? ?? [];
+        castList.sort((a, b) {
+          final dateA = (a['release_date'] ?? a['first_air_date'] ?? '').toString();
+          final dateB = (b['release_date'] ?? b['first_air_date'] ?? '').toString();
+          return dateB.compareTo(dateA);
+        });
         setState(() {
-          _person = jsonDecode(res.body);
+          _person = personData;
+          _credits = castList;
           _loading = false;
         });
-      } else {
-        if (mounted) setState(() => _loading = false);
       }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
@@ -1329,7 +1346,7 @@ class _ActorBottomSheetState extends State<_ActorBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final imgUrl = widget.image != null ? '$_imageUrl${widget.image}' : null;
-    final name = _person?['name'] ?? widget.name;
+    final name = _person?['name'] ?? widget.actorName;
     final bio = _person?['biography'] ?? '';
     final birthday = _person?['birthday'] ?? '';
     final deathday = _person?['deathday'];
@@ -1337,85 +1354,190 @@ class _ActorBottomSheetState extends State<_ActorBottomSheet> {
     final knownFor = _person?['known_for_department'] ?? '';
     final popularity = _person?['popularity'] ?? 0;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.75,
-      ),
-      decoration: const BoxDecoration(
-        color: appBg,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: _loading
-          ? const SizedBox(
-              height: 200,
-              child: Center(child: CircularProgressIndicator(color: appPrimary)),
-            )
-          : SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+    return Scaffold(
+      backgroundColor: appBg,
+      body: _loading
+          ? Center(child: CircularProgressIndicator(color: appPrimary))
+          : CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  backgroundColor: appBg,
+                  expandedHeight: 300,
+                  pinned: true,
+                  iconTheme: const IconThemeData(color: appPrimary),
+                  flexibleSpace: FlexibleSpaceBar(
+                    background: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (imgUrl != null)
+                          Image.network(imgUrl, fit: BoxFit.cover)
+                        else
+                          Container(color: appInputBg),
+                        Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Colors.transparent, appBg],
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          bottom: 16,
+                          left: 16,
+                          right: 16,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                name,
+                                style: AppStyles.screenTitle.copyWith(fontSize: 24),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                knownFor,
+                                style: AppStyles.smallMuted.copyWith(fontSize: 13),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 12),
+                        if (birthday.isNotEmpty)
+                          _infoRow(Icons.cake_outlined, 'Nacimiento', deathday == null ? birthday : '$birthday  -  $deathday'),
+                        if (place.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          _infoRow(Icons.location_on_outlined, 'Lugar', place),
+                        ],
+                        const SizedBox(height: 10),
+                        _infoRow(Icons.star_outline, 'Popularidad', popularity.toStringAsFixed(0)),
+                        if (bio.isNotEmpty) ...[
+                          const SizedBox(height: 20),
+                          Text(
+                            'Biografía',
+                            style: AppStyles.screenSubtitle.copyWith(fontSize: 16),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            bio,
+                            style: AppStyles.smallMuted.copyWith(fontSize: 13, height: 1.5),
+                          ),
+                        ],
+                        if (_credits.isNotEmpty) ...[
+                          const SizedBox(height: 24),
+                          Text(
+                            'Filmografía',
+                            style: AppStyles.screenTitle.copyWith(fontSize: 18),
+                          ),
+                          const SizedBox(height: 12),
+                          ..._credits.map((c) => _buildFilmographyCard(c)),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildFilmographyCard(Map c) {
+    final title = c['title'] ?? c['name'] ?? '';
+    final character = c['character'] ?? '';
+    final poster = c['poster_path'] != null
+        ? '$_imageUrl${c['poster_path']}'
+        : null;
+    final date = (c['release_date'] ?? c['first_air_date'] ?? '').toString();
+    final year = date.length >= 4 ? date.substring(0, 4) : '';
+    final mediaType = c['media_type'] ?? '';
+    final rating = (c['vote_average'] ?? 0).toDouble();
+
+    return GestureDetector(
+      onTap: () {
+        final movie = Map<String, dynamic>.from(c);
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => MovieDetailScreen(movie: movie),
+          ),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: poster != null
+                  ? Image.network(poster, width: 60, height: 90, fit: BoxFit.cover)
+                  : Container(
+                      width: 60,
+                      height: 90,
+                      color: appInputBg,
+                      child: const Icon(Icons.movie, color: appTextDim),
+                    ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 44,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: appTextDim,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
+                  Text(
+                    title,
+                    style: AppStyles.screenSubtitle.copyWith(fontSize: 14),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 20),
-                  Center(
-                    child: CircleAvatar(
-                      radius: 52,
-                      backgroundImage: imgUrl != null ? NetworkImage(imgUrl) : null,
-                      backgroundColor: appInputBg,
-                      child: imgUrl == null
-                          ? const Icon(Icons.person, color: appTextDim, size: 40)
-                          : null,
+                  if (character.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      ' como $character',
+                      style: AppStyles.smallMuted.copyWith(fontSize: 12, fontStyle: FontStyle.italic),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Center(
-                    child: Text(
-                      name,
-                      style: AppStyles.screenTitle.copyWith(fontSize: 22),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+                  ],
                   const SizedBox(height: 4),
-                  Center(
-                    child: Text(
-                      knownFor,
-                      style: AppStyles.smallMuted.copyWith(fontSize: 13),
-                    ),
+                  Row(
+                    children: [
+                      if (year.isNotEmpty) ...[
+                        Text(year, style: AppStyles.smallMuted.copyWith(fontSize: 11)),
+                        const SizedBox(width: 8),
+                      ],
+                      if (mediaType.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: appPrimary.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            mediaType == 'movie' ? 'Película' : 'Serie',
+                            style: TextStyle(color: appPrimary, fontSize: 10),
+                          ),
+                        ),
+                      const SizedBox(width: 8),
+                      if (rating > 0) ...[
+                        Icon(Icons.star, color: appPrimary, size: 12),
+                        const SizedBox(width: 2),
+                        Text(rating.toStringAsFixed(1), style: AppStyles.smallMuted.copyWith(fontSize: 11)),
+                      ],
+                    ],
                   ),
-                  if (birthday.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    _infoRow(Icons.cake_outlined, 'Nacimiento', deathday == null ? birthday : '$birthday  -  $deathday'),
-                  ],
-                  if (place.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    _infoRow(Icons.location_on_outlined, 'Lugar', place),
-                  ],
-                  const SizedBox(height: 10),
-                  _infoRow(Icons.star_outline, 'Popularidad', popularity.toStringAsFixed(0)),
-                  if (bio.isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    Text(
-                      'Biografía',
-                      style: AppStyles.screenSubtitle.copyWith(fontSize: 16),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      bio,
-                      style: AppStyles.smallMuted.copyWith(fontSize: 13, height: 1.5),
-                    ),
-                  ],
                 ],
               ),
             ),
+          ],
+        ),
+      ),
     );
   }
 

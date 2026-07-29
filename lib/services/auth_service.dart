@@ -70,6 +70,9 @@ class AuthService {
     await prefs.setString('user_id', user['id'].toString());
     await prefs.setString('user_email', user['email'] ?? '');
     await prefs.setString('user_name', user['nombre'] ?? '');
+    if (user['photo_url'] != null && (user['photo_url'] as String).isNotEmpty) {
+      await prefs.setString('user_photo', user['photo_url']);
+    }
   }
 
   Future<Map<String, dynamic>?> getCurrentUser() async {
@@ -105,5 +108,34 @@ class AuthService {
     await prefs.remove('user_email');
     await prefs.remove('user_name');
     await prefs.remove('biometric_enabled');
+    await prefs.remove('user_photo');
+  }
+
+  Future<void> changePassword(String currentPassword, String newPassword) async {
+    final user = await getCurrentUser();
+    if (user == null) throw Exception('No hay sesión activa');
+    final db = DatabaseService();
+    final userId = int.tryParse(user['id'].toString()) ?? 0;
+    final dbUser = await db.getUserById(userId);
+    if (dbUser == null) throw Exception('Usuario no encontrado');
+    if (dbUser['password'] != currentPassword) {
+      throw Exception('La contraseña actual es incorrecta');
+    }
+    await db.updatePassword(userId, newPassword);
+  }
+
+  Future<void> updateProfilePhoto(String photoPath) async {
+    final user = await getCurrentUser();
+    if (user == null) throw Exception('No hay sesión activa');
+    final db = DatabaseService();
+    final userId = int.tryParse(user['id'].toString()) ?? 0;
+    await db.updatePhoto(userId, photoPath);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user_photo', photoPath);
+  }
+
+  Future<String?> getProfilePhoto() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('user_photo');
   }
 }
